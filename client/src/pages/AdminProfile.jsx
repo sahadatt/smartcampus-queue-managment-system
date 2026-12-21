@@ -1,0 +1,363 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api.js';
+import { DASHBOARD_THEMES, getSavedAdminTheme } from '../theme.js';
+
+function GlowCard({ as: Tag = 'section', className = '', innerClassName = '', innerStyle, children, ...props }) {
+  const cardRef = useRef(null);
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <Tag
+      ref={cardRef}
+      onMouseEnter={() => setHovered(true)}
+      onMouseMove={(e) => {
+        if (!cardRef.current) return;
+        const rect = cardRef.current.getBoundingClientRect();
+        cardRef.current.style.setProperty('--cx', `${e.clientX - rect.left}px`);
+        cardRef.current.style.setProperty('--cy', `${e.clientY - rect.top}px`);
+      }}
+      onMouseLeave={() => setHovered(false)}
+      className={`group relative rounded-[10px] p-[1.5px] bg-transparent shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-shadow duration-300 ease-out hover:shadow-[0_18px_38px_-8px_rgba(15,23,42,0.22),0_8px_18px_-4px_rgba(15,23,42,0.12)] ${className}`}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[10px] transition-opacity duration-300 ease-out"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: 'radial-gradient(280px circle at var(--cx, -999px) var(--cy, -999px), rgba(24, 24, 27, 0.53), transparent 70%)'
+        }}
+      />
+      <div className={`relative z-10 bg-white rounded-[8.5px] h-full ${innerClassName}`} style={innerStyle}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[8.5px] bg-black/[0.025] opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-out"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[8.5px] transition-opacity duration-300 ease-out"
+          style={{
+            opacity: hovered ? 1 : 0,
+            background: 'radial-gradient(320px circle at var(--cx, -999px) var(--cy, -999px), rgba(24, 24, 27, 0.05), transparent 70%)'
+          }}
+        />
+        <div className="relative z-10 h-full flex flex-col">{children}</div>
+      </div>
+    </Tag>
+  );
+}
+
+export default function AdminProfile() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [savedBanner, setSavedBanner] = useState(false);
+  const activeTheme = DASHBOARD_THEMES[getSavedAdminTheme()] || DASHBOARD_THEMES.cobalt;
+  const [form, setForm] = useState({
+    name: 'Rajeshwari Deshmukh',
+    email: 'r.deshmukh@smartcampus.edu',
+    phone: '+91 98204 51290',
+    department: 'Accounts & Student Finance',
+    role: 'Senior Fee Counter Officer',
+    counterNumber: 'Counter 02',
+    counterName: 'Tuition & Exam Fees',
+    collegeName: "St. Xavier's Institute of Technology",
+    location: 'Admin Block, Ground Floor, Wing B',
+    hours: 'Mon–Sat • 09:30 AM – 04:30 PM',
+    waitMin: '4',
+    waitSec: '0'
+  });
+
+  useEffect(() => {
+    api.getState().then((data) => {
+      const avgSec = Number(data.counter?.avgWaitSeconds || 240);
+      setForm({
+        name: data.admin?.name || 'Rajeshwari Deshmukh',
+        email: data.admin?.email || 'r.deshmukh@smartcampus.edu',
+        phone: data.admin?.phone || '+91 98204 51290',
+        department: data.admin?.department || 'Accounts & Student Finance',
+        role: data.admin?.role || 'Senior Fee Counter Officer',
+        counterNumber: data.counter?.number || 'Counter 02',
+        counterName: data.counter?.name || 'Tuition & Exam Fees',
+        collegeName: data.collegeName || data.counter?.collegeName || "St. Xavier's Institute of Technology",
+        location: data.counter?.location || 'Admin Block, Ground Floor, Wing B',
+        hours: data.counter?.hours || 'Mon–Sat • 09:30 AM – 04:30 PM',
+        waitMin: String(Math.floor(avgSec / 60)),
+        waitSec: String(avgSec % 60)
+      });
+    }).catch(() => {});
+  }, []);
+
+  const initials = form.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'RD';
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const m = Math.max(0, parseInt(form.waitMin || '0', 10) || 0);
+    const s = Math.max(0, Math.min(59, parseInt(form.waitSec || '0', 10) || 0));
+    const avgWaitSeconds = Math.max(10, m * 60 + s);
+    await api.updateAdminProfile({
+      admin: {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        department: form.department.trim()
+      },
+      counter: {
+        number: form.counterNumber.trim(),
+        name: form.counterName.trim(),
+        collegeName: form.collegeName.trim(),
+        location: form.location.trim(),
+        hours: form.hours.trim(),
+        avgWaitSeconds
+      }
+    });
+    setSavedBanner(true);
+  };
+
+  const inputCls =
+    'min-h-[42px] px-3.5 py-2 rounded-[8px] bg-[#FAFAFA] hover:bg-white focus:bg-white border border-[#E2E0D8] shadow-[0_1px_2px_rgba(0,0,0,0.03)] text-[13.5px] text-[#18181B] focus:border-[#A1A1AA] focus:outline-none transition-colors duration-150';
+
+  return (
+    <div className={`min-h-screen flex flex-col lg:flex-row transition-colors duration-300 ${activeTheme.canvas}`}>
+      {/* Expandable Floating Left Sidebar matching Dashboard */}
+      <aside className={`group/sidebar w-full lg:fixed lg:left-3 lg:top-3 lg:bottom-3 lg:z-40 lg:w-[68px] lg:hover:w-[252px] shrink-0 ${activeTheme.sidebar} backdrop-blur-xl border border-white/80 lg:rounded-[24px] shadow-[0_8px_30px_rgba(15,23,42,0.08)] text-[#18181B] flex flex-col justify-between p-2.5 lg:py-3.5 lg:px-2.5 overflow-hidden transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/10 px-1">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-[10px] bg-[#141416] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <span className="material-symbols-outlined text-[20px]">school</span>
+              </div>
+              <div className="lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200 whitespace-nowrap overflow-hidden">
+                <p className="font-title text-[16px] font-bold tracking-tight leading-tight text-[#141416]">SmartCampus</p>
+                <p className="font-body text-[11px] text-[#71717A]">Admin Console</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Toggle sidebar menu"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="lg:hidden w-9 h-9 rounded-lg bg-black/5 flex items-center justify-center text-[#18181B]"
+            >
+              <span className="material-symbols-outlined text-[20px]">menu</span>
+            </button>
+          </div>
+
+          <div className={`${sidebarOpen ? 'flex' : 'hidden'} lg:flex flex-col gap-3`}>
+            <nav aria-label="Admin Navigation" className="flex flex-col gap-1">
+              <Link
+                to="/admin/dashboard"
+                className="flex items-center gap-3 px-2.5 py-2 rounded-[10px] text-[#52525B] hover:bg-black/[0.06] hover:text-[#141416] transition-all duration-200"
+              >
+                <span className="material-symbols-outlined text-[19px] shrink-0">dashboard</span>
+                <span className="font-body text-[13.5px] font-medium whitespace-nowrap lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200">
+                  Counter Console
+                </span>
+              </Link>
+            </nav>
+          </div>
+        </div>
+
+        <div className="hidden lg:flex flex-col gap-1.5 pt-2.5 border-t border-black/10">
+          <Link
+            to="/admin/profile"
+            className="flex items-center gap-3 px-2.5 py-2 rounded-[10px] bg-white text-[#141416] shadow-sm transition-all duration-200"
+          >
+            <span className="material-symbols-outlined text-[19px] shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>person</span>
+            <span className="font-body text-[13.5px] font-medium whitespace-nowrap lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200">
+              Admin Profile
+            </span>
+          </Link>
+          <Link
+            to="/admin/login"
+            className="flex items-center gap-3 px-2.5 py-2.5 rounded-[10px] bg-[#141416] text-white hover:bg-[#27272A] shadow-sm transition-all duration-200"
+          >
+            <span className="material-symbols-outlined text-[19px] shrink-0">logout</span>
+            <span className="font-body text-[13.5px] font-semibold whitespace-nowrap lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200">
+              Sign Out
+            </span>
+          </Link>
+        </div>
+      </aside>
+
+      <main className="flex-1 p-gutter-md lg:py-5 lg:pr-8 lg:pl-[92px] flex flex-col gap-3.5 w-full">
+        <GlowCard as="header" innerClassName="px-4 py-2.5">
+          <div className="flex flex-col gap-0.5">
+            <h1 className="font-headline text-[18px] font-bold leading-tight text-[#141416]">Admin Profile</h1>
+            <p className="font-body text-body-sm text-[#71717A]">
+              Manage your administrator contact details and assigned fees counter configuration.
+            </p>
+          </div>
+        </GlowCard>
+
+        {savedBanner && (
+          <div
+            role="status"
+            className="rounded-[10px] p-3.5 border bg-status-green-container text-on-status-green-container border-status-green/30 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[20px]">check_circle</span>
+            <p className="font-title text-label-lg">Profile and counter configuration updated.</p>
+          </div>
+        )}
+
+        <GlowCard innerClassName="px-5 py-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-[#141416] text-white flex items-center justify-center font-headline text-title-lg shrink-0">
+              {initials}
+            </div>
+            <div>
+              <p className="font-title text-title-lg text-[#141416]">{form.name}</p>
+              <p className="font-body text-body-sm text-[#71717A]">{form.role} • {form.department}</p>
+            </div>
+          </div>
+        </GlowCard>
+
+        <GlowCard
+          as="div"
+          innerClassName="p-5"
+          innerStyle={{
+            backgroundImage: 'radial-gradient(rgba(24, 24, 27, 0.075) 1px, transparent 1px)',
+            backgroundSize: '18px 18px'
+          }}
+        >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Admin Name</span>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => { setForm({ ...form, name: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Email</span>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => { setForm({ ...form, email: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Phone Number</span>
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => { setForm({ ...form, phone: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Department</span>
+                <input
+                  type="text"
+                  value={form.department}
+                  onChange={(e) => { setForm({ ...form, department: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+            </div>
+
+            <div className="pt-4 border-t border-[#EAE8E1] grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1 md:col-span-2">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">College Name</span>
+                <input
+                  type="text"
+                  value={form.collegeName}
+                  onChange={(e) => { setForm({ ...form, collegeName: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Counter Number</span>
+                <input
+                  type="text"
+                  value={form.counterNumber}
+                  onChange={(e) => { setForm({ ...form, counterNumber: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Counter Name</span>
+                <input
+                  type="text"
+                  value={form.counterName}
+                  onChange={(e) => { setForm({ ...form, counterName: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Counter Location</span>
+                <input
+                  type="text"
+                  value={form.location}
+                  onChange={(e) => { setForm({ ...form, location: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Operating Hours</span>
+                <input
+                  type="text"
+                  value={form.hours}
+                  onChange={(e) => { setForm({ ...form, hours: e.target.value }); setSavedBanner(false); }}
+                  className={inputCls}
+                />
+              </label>
+
+              <div className="flex flex-col gap-1 md:col-span-2">
+                <span className="font-label text-[12px] font-medium text-[#52525B]">Est. Wait Time per Token</span>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={form.waitMin}
+                      onChange={(e) => { setForm({ ...form, waitMin: e.target.value }); setSavedBanner(false); }}
+                      className={`w-24 font-mono tabular-nums ${inputCls}`}
+                    />
+                    <span className="font-label text-[13px] text-[#71717A]">Minutes</span>
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      max={59}
+                      value={form.waitSec}
+                      onChange={(e) => { setForm({ ...form, waitSec: e.target.value }); setSavedBanner(false); }}
+                      className={`w-24 font-mono tabular-nums ${inputCls}`}
+                    />
+                    <span className="font-label text-[13px] text-[#71717A]">Seconds</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 min-h-[38px] px-5 rounded-[8px] bg-gradient-to-b from-[#2A2A2E] to-[#111113] border border-[#09090B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-[0.98] transition-all duration-150"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+                <span className="font-body text-[13px] font-semibold">Save Changes</span>
+              </button>
+            </div>
+          </form>
+        </GlowCard>
+      </main>
+    </div>
+  );
+}
