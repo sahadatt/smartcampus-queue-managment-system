@@ -9,6 +9,7 @@ import {
   LogoutConfirmModal
 } from '../components/AdminAccountModals.jsx';
 import AnimatedModal from '../components/AnimatedModal.jsx';
+import QrGeneratorPage from '../components/QrGeneratorPage.jsx';
 import TokenPassCard, { computeEstSeconds, computeQueueMetrics, formatEstWait, formatGeneratedAt } from '../components/TokenPassCard.jsx';
 import { downloadDeletedHistoryPdf } from '../utils/deletedHistoryPdf.js';
 import {
@@ -516,6 +517,7 @@ export default function AdminDashboard() {
   const shakeTimerRef = useRef(null);
   const noteTimerRef = useRef(null);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('queue');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [serverOffset, setServerOffset] = useState(0);
   const [themeId, setThemeId] = useState(() => getSavedAdminTheme());
@@ -806,7 +808,7 @@ export default function AdminDashboard() {
   return (
     <div className={`min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row transition-colors duration-300 ${isDark ? 'bg-[#0B1120] text-slate-100' : activeTheme.canvas}`}>
       {/* Expandable Floating Left Sidebar (Faivra-style collapsed icon rail -> full width on hover) */}
-      <aside className="group/sidebar w-full lg:relative lg:my-3 lg:ml-3 lg:z-30 lg:w-[68px] lg:hover:w-[252px] shrink-0 bg-[#F8FAFC]/95 dark:bg-[#0F172A]/95 border border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:rounded-[20px] flex flex-col justify-between p-2.5 lg:py-3.5 lg:px-2.5 overflow-hidden transition-[width,background-color,border-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <aside className="no-print group/sidebar w-full lg:relative lg:my-3 lg:ml-3 lg:z-30 lg:w-[68px] lg:hover:w-[252px] shrink-0 bg-[#F8FAFC]/95 dark:bg-[#0F172A]/95 border border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:rounded-[20px] flex flex-col justify-between p-2.5 lg:py-3.5 lg:px-2.5 overflow-hidden transition-[width,background-color,border-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
         <div className="flex flex-col gap-3 min-h-0">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800 px-[3px]">
             <div className="flex items-center gap-3 min-w-0">
@@ -1016,7 +1018,30 @@ export default function AdminDashboard() {
           </nav>
         </div>
 
-        <div className={`${sidebarOpen ? 'flex' : 'hidden'} lg:flex flex-col pt-2.5 border-t border-slate-200/80 dark:border-slate-800`}>
+        <div className={`${sidebarOpen ? 'flex' : 'hidden'} lg:flex flex-col gap-1.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-800`}>
+          <button
+            type="button"
+            title="QR Generator"
+            aria-label="QR Generator"
+            aria-current={activeSection === 'qr' ? 'page' : undefined}
+            onClick={() => {
+              setActiveSection((prev) => (prev === 'qr' ? 'queue' : 'qr'));
+              setSidebarOpen(false);
+            }}
+            className={`h-10 w-full flex items-center gap-3 px-[13px] rounded-[10px] border text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 ${
+              activeSection === 'qr'
+                ? 'bg-blue-50/90 dark:bg-blue-500/15 border-blue-200/80 dark:border-blue-500/30 text-[#1D4ED8] dark:text-blue-300'
+                : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <span className="w-5 flex items-center justify-center shrink-0" aria-hidden="true">
+              <span className="material-symbols-outlined text-[19px] text-[#2563EB] dark:text-blue-400">qr_code_2</span>
+            </span>
+            <span className="font-body text-[13px] font-medium whitespace-nowrap lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200">
+              QR Generator
+            </span>
+          </button>
+
           <button
             type="button"
             title="Reset Queue"
@@ -1039,7 +1064,7 @@ export default function AdminDashboard() {
 
       {/* Main Dashboard Content */}
       <main className="flex-1 min-w-0 min-h-0 p-gutter-md lg:py-5 lg:pr-5 lg:pl-3.5 flex flex-col gap-3.5 lg:h-full lg:overflow-hidden">
-        <header className="shrink-0 rounded-[10px] bg-white dark:bg-[#111827] border border-[#EAE8E1]/70 dark:border-slate-800 px-4 py-2.5 transition-colors duration-300">
+        <header className="no-print shrink-0 rounded-[10px] bg-white dark:bg-[#111827] border border-[#EAE8E1]/70 dark:border-slate-800 px-4 py-2.5 transition-colors duration-300">
           <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -1098,6 +1123,14 @@ export default function AdminDashboard() {
           </div>
         </header>
 
+        {activeSection === 'qr' ? (
+          <QrGeneratorPage
+            counter={counter}
+            collegeName={state?.collegeName || counter.collegeName}
+            onNotify={showToast}
+          />
+        ) : (
+        <>
         {/* Overview KPI Strip (Joint compact 4-cell bar with sliding border highlight) */}
         <KpiOverviewStrip
           cards={[
@@ -1470,6 +1503,8 @@ export default function AdminDashboard() {
           </div>
           </section>
         </div>
+        </>
+        )}
       </main>
 
       {/* Modal: Pause Session */}

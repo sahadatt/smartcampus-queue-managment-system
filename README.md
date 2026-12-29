@@ -15,7 +15,11 @@ Smartcampus - queue management system/
 │   │   ├── components/
 │   │   │   ├── AdminAccountModals.jsx
 │   │   │   ├── AnimatedModal.jsx
+│   │   │   ├── QrGeneratorPage.jsx
 │   │   │   └── TokenPassCard.jsx
+│   │   ├── utils/
+│   │   │   ├── deletedHistoryPdf.js
+│   │   │   └── qrCode.js
 │   │   └── pages/
 │   │       ├── StudentJoinQueue.jsx
 │   │       ├── StudentDigitalToken.jsx
@@ -35,8 +39,6 @@ Smartcampus - queue management system/
 │   │   └── Token.js
 │   └── routes/
 │       └── queueRoutes.js
-├── qa-studio/               # Standalone QA Automation & Diagnostics Studio (port 5200)
-├── testing/                 # Shared QA engine, 18-category registry & 10-day simulation
 └── render.yaml              # Render Web Service blueprint for server/
 ```
 
@@ -56,6 +58,7 @@ Smartcampus - queue management system/
   - `callNextToken()` advances the queue atomically under a mutex (`advancingQueue`) and `transitionEpoch` lock, anchoring future ETAs to the actual action timestamp.
   - `prevToken()` restores the immediately preceding completed token to `serving` and returns the current serving token to `waiting`, recording `completionReversed` in `QueueTransition`.
 - **Deleted History & PDF Export:** Records `statusAtDeletion` and exports an A4 Portrait PDF report via `jspdf` + `jspdf-autotable`.
+- **QR Code Generator:** Accessible from the bottom of the Admin Sidebar; generates standards-compliant PNG (`1024x1024`) and SVG QR codes pointing directly to `/join`, with link copying and a single-page A4 print-ready standee poster displaying the dynamic **College Name**, **Counter Number**, and **Building Name** (validates `VITE_PUBLIC_APP_URL` / non-localhost origin).
 - **Light & Dark Mode + Typography:** Built with **Manrope** for headings and **Inter** (with `tabular-nums`) for body copy, labels, and dashboard statistics.
 
 ---
@@ -86,6 +89,7 @@ CLIENT_ORIGIN=https://your-app.vercel.app
 ### Frontend (`client/.env.example`)
 ```env
 VITE_API_URL=https://smartcampus-sqms-backend.onrender.com
+VITE_PUBLIC_APP_URL=https://your-app.vercel.app
 ```
 
 ---
@@ -101,9 +105,6 @@ npm run dev
 
 # Build production frontend bundle
 npm --prefix client run build
-
-# Optional: Start standalone SmartCampus QA Studio (port 5200)
-npm run dev:qa
 ```
 
 ---
@@ -111,12 +112,15 @@ npm run dev:qa
 ## Deployment (Vercel + Render)
 
 1. **Backend on Render:** Deploy `server/` using `render.yaml` (`npm --prefix server install` / `npm --prefix server start`, health check `/api/health`) and set `MONGO_URI`, `ADMIN_TOKEN_SECRET`, and `CLIENT_ORIGIN`.
-2. **Frontend on Vercel:** Import the repository with Root Directory `client`, Framework `Vite`, and set `VITE_API_URL` to the Render service URL. SPA rewrites are configured in `client/vercel.json`.
+2. **Frontend on Vercel:** Import the repository with Root Directory `client`, Framework `Vite`, and set `VITE_API_URL` (Render backend URL) and `VITE_PUBLIC_APP_URL` (deployed frontend URL for scannable QR codes). SPA rewrites are configured in `client/vercel.json`.
 
 ---
 
 ## Changelog & Engineering Log
 
+- **2026-12-30 — Premium A4 QR Standee & Poster Design:** Upgraded `client/src/components/QrGeneratorPage.jsx` and `@media print` rules in `client/src/index.css` with a framed institutional QR preview and single-page A4 print layout displaying the dynamic **College Name**, **Counter Number**, and **Building Name** (`counter.location`).
+- **2026-12-30 — QA Studio Removed:** Removed `dev:qa` script from `package.json` and retired QA Studio references from documentation.
+- **2026-12-30 — Admin Sidebar QR Generator:** Added `QR Generator` to the bottom of the Admin Sidebar (`QrGeneratorPage.jsx` + pure-ESM ISO/IEC 18004 encoder `qrCode.js`), supporting high-res PNG/SVG downloads, copyable `/join` link, A4 print-ready poster (`@media print`), and `VITE_PUBLIC_APP_URL` / non-localhost validation.
 - **2026-12-30 — Project Folder Renamed:** Renamed root project directory from `sqmsnew` to `Smartcampus - queue management system`.
 - **2026-12-30 — Vercel & Render Deployment Setup:** Added `VITE_API_URL` support in `client/src/api.js` and `client/src/socket.js`, SPA rewrites in `client/vercel.json`, `CLIENT_ORIGIN` CORS configuration and `/` health fallback in `server/index.js`, backend-focused `render.yaml`, and `.env.example` templates.
 - **2026-12-29 — Typography Upgrade:** Upgraded UI typography to `Manrope` (headings) and `Inter` with `tabular-nums` (body text, labels, and KPI statistics) in `client/index.html`, `client/tailwind.config.js`, and `client/src/index.css`.
