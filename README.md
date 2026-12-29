@@ -1,0 +1,132 @@
+# SmartCampus Queue Management System (SQMS)
+
+A full-stack MERN (MongoDB, Express, React, Node.js) queue management and live digital token system built for college administration counters, featuring real-time Socket.IO synchronization, scheduled counter opening/closing in `Asia/Kolkata`, dynamic ETA calculation, and split Vercel + Render deployment support.
+
+---
+
+## Project Architecture
+
+```text
+Smartcampus - queue management system/
+├── client/                  # React 18 + Vite + Tailwind CSS frontend (Vercel)
+│   ├── src/
+│   │   ├── api.js           # REST client (supports VITE_API_URL for split deploy)
+│   │   ├── socket.js        # Scoped Socket.IO client subscription
+│   │   ├── components/
+│   │   │   ├── AdminAccountModals.jsx
+│   │   │   ├── AnimatedModal.jsx
+│   │   │   └── TokenPassCard.jsx
+│   │   └── pages/
+│   │       ├── StudentJoinQueue.jsx
+│   │       ├── StudentDigitalToken.jsx
+│   │       ├── AdminLogin.jsx
+│   │       ├── AdminDashboard.jsx
+│   │       └── AdminProfile.jsx
+│   └── vercel.json          # SPA rewrite rules for Vercel
+├── server/                  # Express + Mongoose + Socket.IO backend (Render)
+│   ├── index.js             # HTTP + Socket.IO server, CORS, 1s scheduler tick
+│   ├── realtime.js          # Scoped Socket.IO rooms (public_queue, admin_room, token:<uid>)
+│   ├── store.js             # Authoritative queue, scheduling, ETA & auth logic
+│   ├── models/
+│   │   ├── Admin.js
+│   │   ├── Counter.js
+│   │   ├── DeletedHistory.js
+│   │   ├── QueueTransition.js
+│   │   └── Token.js
+│   └── routes/
+│       └── queueRoutes.js
+├── qa-studio/               # Standalone QA Automation & Diagnostics Studio (port 5200)
+├── testing/                 # Shared QA engine, 18-category registry & 10-day simulation
+└── render.yaml              # Render Web Service blueprint for server/
+```
+
+---
+
+## Key Features
+
+### Student Portal (`/`, `/join`, `/token`)
+- **Non-Scrollable Mobile-First Queue Form:** Validates Student Name, Enrollment Number, 10-digit Mobile Number, Department, Academic Year (1st–5th Year), and Purpose of Visit.
+- **Digital Token Pass (`/token`):** Live Socket.IO updates, `serverOffset`-synchronized countdowns, pre-opening scheduled status (`COUNTER SCHEDULED`), manual-start delay notices (`WAITING FOR ADMIN START` / `COUNTER DELAYED BY X MINUTES`), active turn alerts (`It's Your Turn!`), and token cancellation.
+- **Automatic First-Token Serving:** If the counter is already `active` with an empty queue, the first newly generated token is atomically promoted to `serving` on the backend.
+
+### Admin Dashboard (`/admin/login`, `/admin/dashboard`, `/admin/profile`)
+- **Authentication & Profile:** Scrypt password hashing, HMAC-signed JWT admin tokens, cross-device persistence, profile photo upload, password change, and 6-digit password reset flow.
+- **Counter Controls:** Automatic Start (`autoStart` ON/OFF), Auto Calling (`autoAdvance` ON/OFF), Pause with reason, Resume, Open/Close Counter (disabled when `autoStart` is ON), and Reset Queue.
+- **Queue Transitions (`Next` / `Previous`):**
+  - `callNextToken()` advances the queue atomically under a mutex (`advancingQueue`) and `transitionEpoch` lock, anchoring future ETAs to the actual action timestamp.
+  - `prevToken()` restores the immediately preceding completed token to `serving` and returns the current serving token to `waiting`, recording `completionReversed` in `QueueTransition`.
+- **Deleted History & PDF Export:** Records `statusAtDeletion` and exports an A4 Portrait PDF report via `jspdf` + `jspdf-autotable`.
+- **Light & Dark Mode + Typography:** Built with **Manrope** for headings and **Inter** (with `tabular-nums`) for body copy, labels, and dashboard statistics.
+
+---
+
+## Scheduling & ETA Rules (`Asia/Kolkata`)
+
+- **Before Scheduled Opening (`nowMs < scheduledOpenMs`):**
+  `ETA = Remaining Time Until Opening + (Students Ahead × Average Service Time Per Student)`
+- **Manual Start Delay (`autoStart === false` and `nowMs >= scheduledOpenMs`):**
+  `ETA = Delay Since Scheduled Opening + (Students Ahead × Average Service Time Per Student)`
+- **Active Queue:**
+  `ETA = Remaining Time of Currently Serving Token + (Waiting Tokens Ahead × Average Service Time Per Student)`
+- **Scheduled Auto-Open & Auto-Close (`autoStart === true`):** Backend scheduler evaluates `openTime` and `closeTime` every second independently of any open admin dashboard.
+
+---
+
+## Environment Variables
+
+### Backend (`server/.env.example`)
+```env
+PORT=5000
+NODE_ENV=production
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/smartcampus_sqms
+ADMIN_TOKEN_SECRET=replace-with-strong-random-secret
+CLIENT_ORIGIN=https://your-app.vercel.app
+```
+
+### Frontend (`client/.env.example`)
+```env
+VITE_API_URL=https://smartcampus-sqms-backend.onrender.com
+```
+
+---
+
+## Local Development
+
+```bash
+# Install dependencies
+npm run install:all
+
+# Start Express + Vite dev servers (ports 5000 & 5173)
+npm run dev
+
+# Build production frontend bundle
+npm --prefix client run build
+
+# Optional: Start standalone SmartCampus QA Studio (port 5200)
+npm run dev:qa
+```
+
+---
+
+## Deployment (Vercel + Render)
+
+1. **Backend on Render:** Deploy `server/` using `render.yaml` (`npm --prefix server install` / `npm --prefix server start`, health check `/api/health`) and set `MONGO_URI`, `ADMIN_TOKEN_SECRET`, and `CLIENT_ORIGIN`.
+2. **Frontend on Vercel:** Import the repository with Root Directory `client`, Framework `Vite`, and set `VITE_API_URL` to the Render service URL. SPA rewrites are configured in `client/vercel.json`.
+
+---
+
+## Changelog & Engineering Log
+
+- **2026-12-30 — Project Folder Renamed:** Renamed root project directory from `sqmsnew` to `Smartcampus - queue management system`.
+- **2026-12-30 — Vercel & Render Deployment Setup:** Added `VITE_API_URL` support in `client/src/api.js` and `client/src/socket.js`, SPA rewrites in `client/vercel.json`, `CLIENT_ORIGIN` CORS configuration and `/` health fallback in `server/index.js`, backend-focused `render.yaml`, and `.env.example` templates.
+- **2026-12-29 — Typography Upgrade:** Upgraded UI typography to `Manrope` (headings) and `Inter` with `tabular-nums` (body text, labels, and KPI statistics) in `client/index.html`, `client/tailwind.config.js`, and `client/src/index.css`.
+- **2026-12-29 — Sidebar Cleanup:** Removed the temporary in-dashboard System Testing panel and `/api/qa` routes while keeping the standalone `qa-studio/` and `testing/` suite intact.
+- **2026-12-29 — Queue Timing, Previous/Next, Socket.IO & Manual Start:**
+  - Implemented `QueueTransition` audit history and `transitionEpoch` concurrency guard in `server/store.js`.
+  - Fixed `prevToken()` to restore the previous completed token to `serving` without dropping countdowns to zero.
+  - Added automatic first-token promotion to `serving` when generated on an empty active queue.
+  - Added dynamic late-start delay (`WAITING FOR ADMIN START` / `COUNTER DELAYED BY X MINUTES`) and `scheduleOffsetMs` tracking for early/late manual starts.
+  - Integrated scoped `socket.io` + `socket.io-client` real-time synchronization across admin and student views.
+  - Replaced Automatic/Manual rolling-average ETA mode with the single **Average Service Time Per Student** setting (`avgServiceSeconds`).
+  - Redesigned `/join` (`StudentJoinQueue.jsx`) with a compact non-scrollable mobile card and dynamic `COUNTER SCHEDULED TO OPEN` notice.
+- **2026-12-28 — Scheduling & Automatic Open/Close:** Fixed `Asia/Kolkata` schedule enforcement (`maybeScheduledOpen` + `lastAutoClosedDate`), `autoStart` defaults, and `adminClosed` handling across `paused` → `closed` transitions.

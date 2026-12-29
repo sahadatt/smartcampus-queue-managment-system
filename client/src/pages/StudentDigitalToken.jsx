@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, getMyTokenId } from '../api.js';
+import { api, getMyTokenId, getMyTokenUid } from '../api.js';
+import { subscribeQueueRealtime } from '../socket.js';
+import AnimatedModal from '../components/AnimatedModal.jsx';
 import TokenPassCard, { computeEstSeconds, computeQueueMetrics } from '../components/TokenPassCard.jsx';
 
 export default function StudentDigitalToken() {
@@ -36,31 +38,44 @@ export default function StudentDigitalToken() {
     } catch {
       // ignore
     }
+    const unsubSocket = subscribeQueueRealtime({ onUpdate: () => loadState() });
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', loadState);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
       if (bc) bc.close();
+      unsubSocket();
     };
   }, []);
 
   const tokens = state?.tokens || [];
   const counter = state?.counter || {
-    number: 'Counter 02',
-    name: 'Tuition & Exam Fees',
-    location: 'Admin Block, Ground Floor, Wing B',
-    status: 'active',
+    number: '01',
+    name: 'Main Counter',
+    location: 'Main Building',
+    status: 'closed',
     pauseReason: ''
   };
+  const rawCollege = state?.collegeName || counter.collegeName || '';
+  const displayCollege =
+    !rawCollege || rawCollege === 'Enter College Name'
+      ? 'College details not configured'
+      : rawCollege;
+  const myUid = getMyTokenUid();
   const myId = getMyTokenId();
-  const myToken = tokens.find((t) => t.id === myId) || tokens[tokens.length - 1];
+  const myToken = myUid
+    ? tokens.find((t) => t.tokenUid === myUid)
+    : myId
+      ? tokens.find((t) => t.id === myId)
+      : undefined;
   const { serving, ahead, isTerminal } = computeQueueMetrics(tokens, myToken);
 
   useEffect(() => {
-    if (!state || !serving || isTerminal || ahead <= 0 || counter.status !== 'active') return undefined;
+    if (!state || isTerminal || (counter.status !== 'active' && !counter.preOpenActive && !counter.waitingForAdmin)) return undefined;
+    if (!serving && !counter.preOpenActive && !counter.waitingForAdmin) return undefined;
     const tick = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(tick);
-  }, [Boolean(state), Boolean(serving), isTerminal, ahead, counter.status]);
+  }, [Boolean(state), Boolean(serving), isTerminal, counter.status, counter.preOpenActive, counter.waitingForAdmin]);
 
   const estSeconds = computeEstSeconds(counter, ahead, isTerminal, nowMs + serverOffset, Boolean(serving));
 
@@ -72,24 +87,24 @@ export default function StudentDigitalToken() {
   };
 
   return (
-    <div className="min-h-screen max-w-md mx-auto flex flex-col bg-white pb-8">
-      <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant/60 px-page-margin py-3 flex items-center justify-between gap-gutter-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-navy text-on-navy flex items-center justify-center">
+    <div className="h-[100dvh] overflow-hidden max-w-md mx-auto flex flex-col bg-white">
+      <header className="shrink-0 bg-light-surface-container-lowest border-b border-light-outline-variant/60 px-3.5 py-2.5 flex items-center justify-between gap-gutter-sm">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="w-8 h-8 rounded bg-navy text-on-navy flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[18px]">school</span>
           </div>
-          <div>
-            <p className="font-title text-title-md text-navy leading-tight">
-              {state?.collegeName || counter.collegeName || "St. Xavier's Institute of Technology"}
+          <div className="min-w-0 flex-1">
+            <p className="font-title text-[13.5px] sm:text-[15px] font-semibold text-navy leading-tight whitespace-nowrap truncate">
+              {displayCollege}
             </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              {counter.number} • {counter.name}
+            <p className="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap truncate">
+              {counter.number ? (String(counter.number).toLowerCase().startsWith('counter') ? counter.number : `Counter ${counter.number}`) : 'Counter 01'} • {counter.name || 'Main Counter'}
             </p>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <main className="flex-1 min-h-0 px-3.5 py-2.5 flex flex-col justify-center overflow-hidden">
         <TokenPassCard
           token={myToken}
           counter={counter}
@@ -97,6 +112,7 @@ export default function StudentDigitalToken() {
           ahead={ahead}
           estSeconds={estSeconds}
           isTerminal={isTerminal}
+          nowMs={nowMs + serverOffset}
           loaded={Boolean(state)}
           footer={
             <footer className="flex justify-center pt-2">
@@ -124,32 +140,34 @@ export default function StudentDigitalToken() {
         />
       </main>
 
-      {cancelOpen && (
-        <div className="fixed inset-0 z-50 bg-navy/50 flex items-center justify-center p-page-margin">
-          <div className="bg-light-surface-container-lowest rounded-xl max-w-sm w-full p-gutter-lg shadow-xl flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-lg text-navy">Cancel your queue token?</h2>
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              Your spot in the queue will be released immediately. You can rejoin later if the counter is active.
-            </p>
-            <div className="flex items-center justify-end gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setCancelOpen(false)}
-                className="min-h-[44px] px-4 rounded bg-light-surface-container-low text-navy"
-              >
-                <span className="font-label text-label-lg">Keep Token</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCancel}
-                className="min-h-[44px] px-4 rounded bg-status-red text-on-status-red"
-              >
-                <span className="font-label text-label-lg">Yes, Cancel</span>
-              </button>
-            </div>
-          </div>
+      <AnimatedModal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        labelledBy="student-cancel-title"
+        backdropClassName="p-page-margin"
+        panelClassName="bg-light-surface-container-lowest rounded-xl max-w-sm p-gutter-lg shadow-xl flex flex-col gap-gutter-md"
+      >
+        <h2 id="student-cancel-title" className="font-title text-title-lg text-navy">Cancel your queue token?</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Your spot in the queue will be released immediately. You can rejoin later if the counter is active.
+        </p>
+        <div className="flex items-center justify-end gap-gutter-sm">
+          <button
+            type="button"
+            onClick={() => setCancelOpen(false)}
+            className="min-h-[44px] px-4 rounded bg-light-surface-container-low text-navy"
+          >
+            <span className="font-label text-label-lg">Keep Token</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmCancel}
+            className="min-h-[44px] px-4 rounded bg-status-red text-on-status-red"
+          >
+            <span className="font-label text-label-lg">Yes, Cancel</span>
+          </button>
         </div>
-      )}
+      </AnimatedModal>
     </div>
   );
 }

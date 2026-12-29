@@ -1,6 +1,20 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../api.js';
 
 export default function PortalHub() {
+  const [collegeName, setCollegeName] = useState('');
+
+  useEffect(() => {
+    api
+      .getState()
+      .then((data) => {
+        const raw = data?.collegeName || data?.counter?.collegeName || '';
+        setCollegeName(raw && raw !== 'Enter College Name' ? raw : '');
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
       <header className="bg-light-surface-container-lowest border-b border-light-outline-variant/60 px-6 py-4">
@@ -11,7 +25,9 @@ export default function PortalHub() {
             </div>
             <div>
               <h1 className="font-headline text-title-lg text-navy leading-tight">SmartCampus Queue Management</h1>
-              <p className="font-body text-body-sm text-light-on-surface-variant">St. Xavier&apos;s Institute of Technology</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {collegeName || 'College details not configured'}
+              </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-green-container text-on-status-green-container font-label text-label-sm">

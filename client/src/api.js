@@ -1,11 +1,63 @@
 const MY_TOKEN_KEY = 'smartcampus_my_token_id';
+const MY_TOKEN_UID_KEY = 'smartcampus_my_token_uid';
+const ADMIN_TOKEN_KEY = 'smartcampus_admin_token';
 
-export function getMyTokenId() {
-  return localStorage.getItem(MY_TOKEN_KEY) || 'F-006';
+export function getAdminToken() {
+  try {
+    return localStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
-export function setMyTokenId(id) {
-  localStorage.setItem(MY_TOKEN_KEY, id);
+export function setAdminToken(token, remember = true) {
+  try {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    if (token) {
+      if (remember) {
+        localStorage.setItem(ADMIN_TOKEN_KEY, token);
+      } else {
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function clearAdminToken() {
+  try {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function getMyTokenId() {
+  try {
+    return localStorage.getItem(MY_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function getMyTokenUid() {
+  try {
+    return localStorage.getItem(MY_TOKEN_UID_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setMyTokenId(id, uid = '') {
+  try {
+    if (id) localStorage.setItem(MY_TOKEN_KEY, id);
+    if (uid) localStorage.setItem(MY_TOKEN_UID_KEY, uid);
+  } catch {
+    // ignore
+  }
 }
 
 export function notifyQueueUpdate() {
@@ -18,23 +70,36 @@ export function notifyQueueUpdate() {
   }
 }
 
+export const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
 async function request(path, options = {}) {
-  const res = await fetch(`/api${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  const token = getAdminToken();
+  const res = await fetch(`${API_BASE_URL}/api${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {})
+    },
     ...options
   });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || 'Request failed');
+    const err = new Error(data.error || 'Request failed');
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
 
 export const api = {
   getState: () => request('/state'),
-  createToken: async (payload) => {
+  getAdminMe: () => request('/admin/me'),
+  getDeletedHistory: () => request('/deleted-history'),
+  createToken: async (payload, { saveAsMyToken = false } = {}) => {
     const token = await request('/tokens', { method: 'POST', body: JSON.stringify(payload) });
-    setMyTokenId(token.id);
+    if (saveAsMyToken && token?.id) {
+      setMyTokenId(token.id, token.tokenUid || '');
+    }
     notifyQueueUpdate();
     return token;
   },
@@ -66,6 +131,11 @@ export const api = {
     notifyQueueUpdate();
     return res;
   },
+  previewForward: async () => {
+    const res = await request('/queue/preview-forward', { method: 'POST' });
+    notifyQueueUpdate();
+    return res;
+  },
   resetQueue: async () => {
     const res = await request('/queue/reset', { method: 'POST' });
     notifyQueueUpdate();
@@ -76,14 +146,23 @@ export const api = {
     notifyQueueUpdate();
     return res;
   },
-  adminLogin: async (payload) => {
+  adminLogin: async ({ rememberMe = true, ...payload }) => {
     const res = await request('/admin/login', { method: 'POST', body: JSON.stringify(payload) });
+    if (res?.token) setAdminToken(res.token, rememberMe);
     notifyQueueUpdate();
     return res;
   },
   updateAdminProfile: async (payload) => {
     const res = await request('/admin/profile', { method: 'PATCH', body: JSON.stringify(payload) });
+    if (res?.token) setAdminToken(res.token);
     notifyQueueUpdate();
+    return res;
+  },
+  forgotPassword: (email) =>
+    request('/admin/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: async (payload) => {
+    const res = await request('/admin/reset-password', { method: 'POST', body: JSON.stringify(payload) });
+    if (res?.token) setAdminToken(res.token);
     return res;
   }
 };

@@ -54,10 +54,51 @@ const HEADER_THEMES = {
 export const SECONDS_PER_TOKEN = 240;
 
 export function formatEstWait(totalSeconds) {
+  if (totalSeconds === null || totalSeconds === undefined) return 'Not Configured';
   const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
+  if (hrs > 0) {
+    return `${hrs}h ${mins}m`;
+  }
   return `${mins}m ${String(secs).padStart(2, '0')}s`;
+}
+
+export function formatDurationLong(totalSeconds) {
+  if (totalSeconds === null || totalSeconds === undefined) return 'Not Configured';
+  const safe = Math.max(0, Math.round(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  const parts = [];
+  if (hrs > 0) parts.push(`${hrs} ${hrs === 1 ? 'Hour' : 'Hours'}`);
+  if (mins > 0) parts.push(`${mins} ${mins === 1 ? 'Minute' : 'Minutes'}`);
+  if (secs > 0 && hrs === 0) parts.push(`${secs} ${secs === 1 ? 'Second' : 'Seconds'}`);
+  return parts.length > 0 ? parts.join(' ') : '0 Minutes';
+}
+
+export function formatClockIst(epochMs) {
+  if (!epochMs) return '—';
+  const d = new Date(epochMs);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
+export function formatGeneratedAt(token) {
+  const raw = token?.generatedAt || token?.createdAt;
+  if (raw) {
+    const d = new Date(raw);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+  }
+  return token?.time || '—';
 }
 
 export function computeQueueMetrics(tokens, targetToken) {
@@ -73,18 +114,40 @@ export function computeQueueMetrics(tokens, targetToken) {
 }
 
 export function computeEstSeconds(counter, ahead, isTerminal, nowMs = Date.now(), hasServing = true) {
-  if (isTerminal || ahead <= 0) return 0;
-  const perTokenSec = Math.max(10, Number(counter?.avgWaitSeconds || SECONDS_PER_TOKEN));
-  if (!hasServing) return ahead * perTokenSec;
+  if (counter?.adminClosed) return null;
+  if (isTerminal) return 0;
+  const perTokenSec = Math.max(0, Number(counter?.avgServiceSeconds || 0));
+  const previewDelaySec = Math.max(0, Number(counter?.previewDelaySteps || 0)) * perTokenSec;
+
+  if (counter?.preOpenActive && counter?.scheduledOpenMs && nowMs < counter.scheduledOpenMs && counter?.status !== 'paused' && !hasServing) {
+    const timeUntilOpen = Math.max(0, Math.ceil((counter.scheduledOpenMs - nowMs) / 1000));
+    return timeUntilOpen + Math.max(0, ahead) * perTokenSec + previewDelaySec;
+  }
+
+  if (counter?.waitingForAdmin && counter?.scheduledOpenMs && nowMs >= counter.scheduledOpenMs && counter?.status === 'closed' && !hasServing) {
+    const delaySec = Math.max(0, Math.floor((nowMs - counter.scheduledOpenMs) / 1000));
+    return delaySec + Math.max(0, ahead) * perTokenSec + previewDelaySec;
+  }
+
+  if (counter?.status === 'closed') {
+    return null;
+  }
+
+  if (ahead <= 0) return 0;
+  if (perTokenSec <= 0) return null;
+
+  if (!hasServing) {
+    return Math.max(0, (ahead - 1) * perTokenSec + previewDelaySec);
+  }
   const pausedMs = Number(counter?.pausedElapsedMs || 0);
   const startedAt = Number(counter?.servingStartedAt || nowMs);
   const elapsedMs =
     counter?.status === 'active' ? pausedMs + Math.max(0, nowMs - startedAt) : pausedMs;
   const currentServingRemaining = Math.max(0, perTokenSec - Math.floor(elapsedMs / 1000));
-  return Math.max(0, (ahead - 1) * perTokenSec + currentServingRemaining);
+  return Math.max(0, (ahead - 1) * perTokenSec + currentServingRemaining + previewDelaySec);
 }
 
-export default function TokenPassCard({ token, counter, serving, ahead, estSeconds, isTerminal, loaded = true, footer }) {
+export default function TokenPassCard({ token, counter, serving, ahead, estSeconds, isTerminal, loaded = true, nowMs = Date.now(), footer }) {
   const themeKey =
     loaded && !token
       ? 'reset'
@@ -129,12 +192,46 @@ export default function TokenPassCard({ token, counter, serving, ahead, estSecon
       pillDot: 'bg-[#D97706]',
       pillIcon: null
     };
+  } else if (themeKey === 'queue' && counter?.preOpenActive && !serving) {
+    const openLabel = formatClockIst(counter?.scheduledOpenMs);
+    const isAutoStart = counter?.autoStart === true;
+    headerTheme = {
+      ...HEADER_THEMES.queue,
+      icon: 'schedule',
+      title: isAutoStart ? 'COUNTER SCHEDULED' : `COUNTER WILL START AT ${openLabel}`,
+      subtitle: isAutoStart
+        ? `Your counter is scheduled to open at ${openLabel}.`
+        : `Counter will start at ${openLabel}.`,
+      pillText: isAutoStart ? 'Scheduled' : 'Not Started',
+      pillColor: 'text-[#1769E8]',
+      pillDot: 'bg-[#1769E8]',
+      pillIcon: null
+    };
+  } else if (themeKey === 'queue' && counter?.status === 'closed' && counter?.waitingForAdmin) {
+    const openLabel = formatClockIst(counter?.scheduledOpenMs);
+    const delayMins = counter?.scheduledOpenMs
+      ? Math.max(0, Math.floor((nowMs - counter.scheduledOpenMs) / 60000))
+      : 0;
+    headerTheme = {
+      ...HEADER_THEMES.queue,
+      bg: 'bg-[#EA580C]',
+      icon: 'hourglass_top',
+      title: 'WAITING FOR ADMIN START',
+      subtitle:
+        delayMins > 0
+          ? `Scheduled ${openLabel} • COUNTER DELAYED BY ${delayMins} ${delayMins === 1 ? 'MINUTE' : 'MINUTES'}`
+          : `Scheduled ${openLabel} • Waiting for admin to start`,
+      pillText: 'Waiting',
+      pillColor: 'text-[#D97706]',
+      pillDot: 'bg-[#D97706]',
+      pillIcon: null
+    };
   } else if (themeKey === 'queue' && counter?.status === 'closed') {
     headerTheme = {
       ...HEADER_THEMES.queue,
       bg: 'bg-[#DC2626]',
       icon: 'cancel',
-      title: 'Counter is Closed',
+      title: 'COUNTER CLOSED',
       subtitle: 'The fees counter is currently closed.',
       pillText: 'Closed',
       pillColor: 'text-[#DC2626]',
@@ -147,9 +244,9 @@ export default function TokenPassCard({ token, counter, serving, ahead, estSecon
       icon: 'schedule',
       title: 'Queue Not Started',
       subtitle: 'Counter is active. Waiting for the queue to start.',
-      pillText: 'Not Started',
-      pillColor: 'text-[#1769E8]',
-      pillDot: 'bg-[#1769E8]',
+      pillText: 'Active',
+      pillColor: 'text-[#16A34A]',
+      pillDot: 'bg-[#16A34A]',
       pillIcon: null
     };
   }
@@ -187,9 +284,9 @@ export default function TokenPassCard({ token, counter, serving, ahead, estSecon
         </span>
       </div>
 
-      <div className="px-gutter-lg py-gutter-lg text-center border-b border-dashed border-light-outline-variant">
+      <div className="px-4 py-6 text-center border-b border-dashed border-light-outline-variant">
         <p className="font-label text-label-md text-light-on-surface-variant mb-1">Your Token Number</p>
-        <h1 className="font-headline text-display-lg-mobile text-navy tabular-nums tracking-tight">
+        <h1 className="font-headline text-[48px] sm:text-[52px] leading-none font-bold text-navy tabular-nums tracking-tight">
           {token ? token.id : '—'}
         </h1>
         <p className="font-title text-title-md text-light-on-surface-variant mt-1">
@@ -197,31 +294,35 @@ export default function TokenPassCard({ token, counter, serving, ahead, estSecon
         </p>
       </div>
 
-      <div className="p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="grid grid-cols-2 gap-x-gutter-md gap-y-3">
-          <div>
+      <div className="p-4 sm:p-5 flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+          <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm text-light-on-surface-variant">Mobile No.</p>
             <p className="font-mono text-mono-md text-navy tabular-nums">{token?.mobile || '—'}</p>
           </div>
-          <div>
+          <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm text-light-on-surface-variant">Enrollment No.</p>
             <p className="font-mono text-mono-md text-navy tabular-nums">{token?.enrollment || '—'}</p>
           </div>
-          <div>
+          <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm text-light-on-surface-variant">Department</p>
             <p className="font-label text-label-md text-navy">{token?.dept || '—'}</p>
           </div>
-          <div>
+          <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm text-light-on-surface-variant">Academic Year</p>
             <p className="font-label text-label-md text-navy">{token?.year || '—'}</p>
           </div>
-          <div className="col-span-2">
+          <div className="flex flex-col gap-1">
             <p className="font-label text-label-sm text-light-on-surface-variant">Purpose</p>
             <p className="font-label text-label-md text-navy">{token?.purpose || '—'}</p>
           </div>
+          <div className="flex flex-col gap-1">
+            <p className="font-label text-label-sm text-light-on-surface-variant">Token Generated At</p>
+            <p className="font-mono text-[12px] italic text-light-on-surface-variant tabular-nums">{token ? formatGeneratedAt(token) : '—'}</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-gutter-sm bg-light-surface-container-low rounded-lg p-3 text-center">
+        <div className="grid grid-cols-3 gap-gutter-sm bg-light-surface-container-low rounded-lg py-3.5 px-3 text-center">
           <div>
             <p className="font-label text-label-sm text-light-on-surface-variant">Now Serving</p>
             <p className="font-mono text-mono-lg text-royal tabular-nums">{serving ? serving.id : '—'}</p>
@@ -232,16 +333,53 @@ export default function TokenPassCard({ token, counter, serving, ahead, estSecon
           </div>
           <div>
             <p className="font-label text-label-sm text-light-on-surface-variant">Est. Wait</p>
-            <p className="font-mono text-mono-lg text-navy tabular-nums whitespace-nowrap">
-              {formatEstWait(isTerminal ? 0 : estSeconds)}
-            </p>
+            {(() => {
+              let label;
+              let tooltip;
+              let small = false;
+              const perTokenSec = Math.max(0, Number(counter?.avgServiceSeconds || 0));
+              if (token?.status === 'serving') {
+                label = 'Now Serving';
+                small = true;
+              } else if (counter?.status === 'closed' && !counter?.preOpenActive && !counter?.waitingForAdmin && !isTerminal) {
+                label = 'Unavailable';
+                tooltip = 'Waiting Time Unavailable';
+                small = true;
+              } else if (counter?.status === 'paused' && !isTerminal) {
+                label = 'On Hold';
+                tooltip = 'Estimated Time On Hold';
+                small = true;
+              } else if ((counter?.preOpenActive || counter?.waitingForAdmin) && !isTerminal && estSeconds !== null) {
+                label = formatEstWait(estSeconds);
+                tooltip = `Estimated Wait: ${formatDurationLong(estSeconds)}`;
+              } else {
+                label = formatEstWait(isTerminal ? 0 : estSeconds);
+                if (label === 'Not Configured') small = true;
+              }
+              return (
+                <p
+                  title={tooltip}
+                  className={`font-mono text-navy tabular-nums ${
+                    small ? 'text-[12px] font-semibold leading-tight mt-0.5' : 'text-mono-lg whitespace-nowrap'
+                  }`}
+                >
+                  {label}
+                </p>
+              );
+            })()}
           </div>
         </div>
 
         <div className="flex flex-col gap-2 text-body-sm">
+          {!isTerminal && counter?.preOpenActive && token?.estTurnAt && (
+            <div className="flex items-center justify-between text-[12px] text-light-on-surface-variant">
+              <span>Opens {formatClockIst(counter.scheduledOpenMs)} • Turn {formatClockIst(token.estTurnAt)}</span>
+              <span className="font-label text-navy">Done {formatClockIst(token.estCompletionAt)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="font-body text-body-sm text-light-on-surface-variant">Counter Location</span>
-            <span className="font-label text-label-md text-navy text-right">{counter?.location || 'Admin Block, Ground Floor, Wing B'}</span>
+            <span className="font-label text-label-md text-navy text-right">{counter?.location || 'Main Building'}</span>
           </div>
         </div>
 

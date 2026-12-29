@@ -1,18 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const [isRegister, setIsRegister] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [forgotShown, setForgotShown] = useState(false);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('r.deshmukh@smartcampus.edu');
-  const [password, setPassword] = useState('SmartCampus@2026');
-  const [department, setDepartment] = useState('Accounts & Student Finance');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [errEmail, setErrEmail] = useState(false);
   const [errPwd, setErrPwd] = useState(false);
+  const [errConfirmPwd, setErrConfirmPwd] = useState(false);
   const [errName, setErrName] = useState(false);
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -22,20 +25,22 @@ export default function AdminLogin() {
     const badName = isRegister && name.trim().length < 2;
     const badEmail = !email.trim().includes('@');
     const badPwd = password.length < 6;
+    const badConfirmPwd = isRegister && confirmPassword !== password;
     setErrName(badName);
     setErrEmail(badEmail);
     setErrPwd(badPwd);
+    setErrConfirmPwd(badConfirmPwd);
     setAuthError('');
-    if (badName || badEmail || badPwd) return;
+    if (badName || badEmail || badPwd || badConfirmPwd) return;
 
     try {
       setSubmitting(true);
       await api.adminLogin({
         email: email.trim(),
         password,
-        department,
         name: name.trim(),
-        isRegister
+        isRegister,
+        rememberMe
       });
       navigate('/admin/dashboard');
     } catch (err) {
@@ -57,13 +62,6 @@ export default function AdminLogin() {
             <p className="font-body text-body-sm text-light-on-surface-variant">College Administration Portal</p>
           </div>
         </div>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container-low text-navy hover:bg-light-surface-container transition-colors duration-state-change"
-        >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">qr_code_scanner</span>
-          <span className="font-label text-label-md">Student Portal</span>
-        </Link>
       </header>
 
       <main className="max-w-md w-full mx-auto my-auto py-gutter-lg">
@@ -86,7 +84,7 @@ export default function AdminLogin() {
                 <span className="font-label text-label-md text-navy">Full Name</span>
                 <input
                   type="text"
-                  placeholder="e.g., Rajeshwari Deshmukh"
+                  placeholder="Enter your full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-royal focus:ring-2 focus:ring-royal/20 focus:outline-none"
@@ -105,7 +103,7 @@ export default function AdminLogin() {
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-3 pointer-events-none">mail</span>
                 <input
                   type="text"
-                  placeholder="admin@smartcampus.edu"
+                  placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-royal focus:ring-2 focus:ring-royal/20 focus:outline-none"
@@ -154,18 +152,43 @@ export default function AdminLogin() {
               )}
             </label>
 
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md text-navy">Department</span>
-              <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-royal focus:ring-2 focus:ring-royal/20 focus:outline-none"
-              >
-                <option value="Accounts & Student Finance">Accounts &amp; Student Finance (Counter 02)</option>
-                <option value="Examination Cell">Examination Cell (Counter 01)</option>
-                <option value="Hostel & Transport">Hostel &amp; Transport (Counter 03)</option>
-                <option value="Scholarship Desk">Scholarship Desk (Counter 04)</option>
-              </select>
+            {isRegister && (
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-navy">Confirm Password</span>
+                <div className="relative flex items-center">
+                  <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-3 pointer-events-none">lock</span>
+                  <input
+                    type={showConfirmPwd ? 'text' : 'password'}
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full min-h-[44px] pl-10 pr-11 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-royal focus:ring-2 focus:ring-royal/20 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showConfirmPwd ? 'Hide confirm password' : 'Show confirm password'}
+                    onClick={() => setShowConfirmPwd((s) => !s)}
+                    className="absolute right-2 w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:text-navy"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">{showConfirmPwd ? 'visibility_off' : 'visibility'}</span>
+                  </button>
+                </div>
+                {errConfirmPwd && (
+                  <span role="alert" className="font-body text-body-sm text-status-red">
+                    Passwords do not match.
+                  </span>
+                )}
+              </label>
+            )}
+
+            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none w-fit">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded border-light-outline-variant text-royal focus:ring-royal/30"
+              />
+              <span className="font-body text-body-sm text-navy">Remember me</span>
             </label>
 
             {authError && (
@@ -181,7 +204,7 @@ export default function AdminLogin() {
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
               <span className="font-label text-label-lg">
-                {isRegister ? 'Create Admin Account' : 'Sign In to Console'}
+                {isRegister ? 'Create Admin Account' : 'Sign In'}
               </span>
             </button>
           </form>
@@ -205,10 +228,12 @@ export default function AdminLogin() {
                 setErrName(false);
                 setErrEmail(false);
                 setErrPwd(false);
+                setErrConfirmPwd(false);
                 if (next) {
                   setName('');
                   setEmail('');
                   setPassword('');
+                  setConfirmPassword('');
                 }
               }}
               className="font-label text-label-md text-royal hover:underline"
@@ -221,7 +246,7 @@ export default function AdminLogin() {
 
       <footer className="max-w-5xl w-full mx-auto text-center">
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          SmartCampus Queue Management • St. Xavier&apos;s Institute of Technology
+          SmartCampus Queue Management System
         </p>
       </footer>
     </div>

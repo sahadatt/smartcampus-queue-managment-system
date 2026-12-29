@@ -1,4 +1,5 @@
 export const ADMIN_THEME_KEY = 'smartcampus_admin_theme_v1';
+export const ADMIN_COLOR_MODE_KEY = 'smartcampus_admin_color_mode_v1';
 
 export const DASHBOARD_THEMES = {
   graphite: {
@@ -53,4 +54,26 @@ export function setSavedAdminTheme(id) {
   } catch {
     // ignore
   }
+}
+
+export function getSavedColorMode() {
+  try {
+    const saved = localStorage.getItem(ADMIN_COLOR_MODE_KEY);
+    return saved === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function setSavedColorMode(mode) {
+  const next = mode === 'dark' ? 'dark' : 'light';
+  try {
+    localStorage.setItem(ADMIN_COLOR_MODE_KEY, next);
+  } catch {
+    // ignore
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', next === 'dark');
+  }
+  return next;
 }

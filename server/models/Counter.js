@@ -3,18 +3,42 @@ import mongoose from 'mongoose';
 const counterSchema = new mongoose.Schema(
   {
     key: { type: String, default: 'default', unique: true },
-    number: { type: String, default: 'Counter 02' },
-    name: { type: String, default: 'Tuition & Exam Fees' },
-    collegeName: { type: String, default: "St. Xavier's Institute of Technology" },
-    department: { type: String, default: 'Accounts & Student Finance' },
-    location: { type: String, default: 'Admin Block, Ground Floor, Wing B' },
-    hours: { type: String, default: 'Mon–Sat • 09:30 AM – 04:30 PM' },
-    status: { type: String, enum: ['active', 'paused', 'closed'], default: 'active' },
+    number: { type: String, default: '01' },
+    name: { type: String, default: 'Main Counter' },
+    collegeName: { type: String, default: 'Enter College Name' },
+    department: { type: String, default: '' },
+    location: { type: String, default: 'Main Building' },
+    hours: { type: String, default: 'Not Configured' },
+    openTime: { type: String, default: '' },
+    closeTime: { type: String, default: '' },
+    status: { type: String, enum: ['active', 'paused', 'closed'], default: 'closed' },
     pauseReason: { type: String, default: '' },
-    nextNum: { type: Number, default: 13 },
-    avgWaitSeconds: { type: Number, default: 240 },
-    servingStartedAt: { type: Number, default: () => Date.now() },
-    pausedElapsedMs: { type: Number, default: 0 }
+    nextNum: { type: Number, default: 1 },
+    avgServiceSeconds: { type: Number, default: 300 },
+    autoAdvance: { type: Boolean, default: true },
+    autoStart: { type: Boolean, default: true },
+    preOpenBooking: { type: Boolean, default: true },
+    adminClosed: { type: Boolean, default: false },
+    actualStartAt: { type: Number, default: 0 },
+    scheduleOffsetMs: { type: Number, default: 0 },
+    lastAutoOpenedDate: { type: String, default: '' },
+    lastAutoClosedDate: { type: String, default: '' },
+    servingStartedAt: { type: Number, default: 0 },
+    pausedElapsedMs: { type: Number, default: 0 },
+    lastNextActionAt: { type: Number, default: 0 },
+    transitionEpoch: { type: Number, default: 0 },
+    previewDelaySteps: { type: Number, default: 0 },
+    previewTokenId: { type: String, default: '' },
+    delayAdjustments: {
+      type: [
+        {
+          id: String,
+          deltaSeconds: Number,
+          createdAt: Number
+        }
+      ],
+      default: []
+    }
   },
   { timestamps: true }
 );

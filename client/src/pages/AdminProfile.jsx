@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { Link, useNavigate } from 'react-router-dom';
+import { api, clearAdminToken, getAdminToken } from '../api.js';
 import { DASHBOARD_THEMES, getSavedAdminTheme } from '../theme.js';
 
 function GlowCard({ as: Tag = 'section', className = '', innerClassName = '', innerStyle, children, ...props }) {
@@ -49,41 +49,59 @@ function GlowCard({ as: Tag = 'section', className = '', innerClassName = '', in
 }
 
 export default function AdminProfile() {
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [saving, setSaving] = useState(false);
   const activeTheme = DASHBOARD_THEMES[getSavedAdminTheme()] || DASHBOARD_THEMES.cobalt;
   const [form, setForm] = useState({
-    name: 'Rajeshwari Deshmukh',
-    email: 'r.deshmukh@smartcampus.edu',
-    phone: '+91 98204 51290',
-    department: 'Accounts & Student Finance',
-    role: 'Senior Fee Counter Officer',
-    counterNumber: 'Counter 02',
-    counterName: 'Tuition & Exam Fees',
-    collegeName: "St. Xavier's Institute of Technology",
-    location: 'Admin Block, Ground Floor, Wing B',
-    hours: 'Mon–Sat • 09:30 AM – 04:30 PM',
-    waitMin: '4',
-    waitSec: '0'
+    name: 'Administrator',
+    email: '',
+    phone: '',
+    department: '',
+    role: 'Counter Administrator',
+    counterNumber: '01',
+    counterName: 'Main Counter',
+    collegeName: 'Enter College Name',
+    location: 'Main Building',
+    openTime: '',
+    closeTime: '',
+    avatar: '',
+    waitMin: '0',
+    waitSeconds: '0',
+    waitSec: '0',
+    authPassword: ''
   });
 
   useEffect(() => {
+    if (!getAdminToken()) {
+      navigate('/admin/login', { replace: true });
+      return;
+    }
     api.getState().then((data) => {
-      const avgSec = Number(data.counter?.avgWaitSeconds || 240);
-      setForm({
-        name: data.admin?.name || 'Rajeshwari Deshmukh',
-        email: data.admin?.email || 'r.deshmukh@smartcampus.edu',
-        phone: data.admin?.phone || '+91 98204 51290',
-        department: data.admin?.department || 'Accounts & Student Finance',
-        role: data.admin?.role || 'Senior Fee Counter Officer',
-        counterNumber: data.counter?.number || 'Counter 02',
-        counterName: data.counter?.name || 'Tuition & Exam Fees',
-        collegeName: data.collegeName || data.counter?.collegeName || "St. Xavier's Institute of Technology",
-        location: data.counter?.location || 'Admin Block, Ground Floor, Wing B',
-        hours: data.counter?.hours || 'Mon–Sat • 09:30 AM – 04:30 PM',
-        waitMin: String(Math.floor(avgSec / 60)),
-        waitSec: String(avgSec % 60)
-      });
+      if (!data?.admin) {
+        clearAdminToken();
+        navigate('/admin/login', { replace: true });
+        return;
+      }
+      const avgSec = 0; // removed avgWaitSeconds setting
+      setForm((prev) => ({
+        ...prev,
+        name: data.admin?.name || 'Administrator',
+        email: data.admin?.email || '',
+        phone: data.admin?.phone || '',
+        department: data.admin?.department || data.counter?.department || '',
+        role: data.admin?.role || 'Counter Administrator',
+        counterNumber: data.counter?.number || '01',
+        counterName: data.counter?.name || 'Main Counter',
+        collegeName: data.collegeName || data.counter?.collegeName || 'Enter College Name',
+        location: data.counter?.location || 'Main Building',
+        openTime: data.counter?.openTime || '',
+        closeTime: data.counter?.closeTime || '',
+        avatar: data.admin?.avatar || ''
+      }));
     }).catch(() => {});
   }, []);
 
@@ -96,26 +114,63 @@ export default function AdminProfile() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const m = Math.max(0, parseInt(form.waitMin || '0', 10) || 0);
-    const s = Math.max(0, Math.min(59, parseInt(form.waitSec || '0', 10) || 0));
-    const avgWaitSeconds = Math.max(10, m * 60 + s);
-    await api.updateAdminProfile({
-      admin: {
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        department: form.department.trim()
-      },
-      counter: {
-        number: form.counterNumber.trim(),
-        name: form.counterName.trim(),
-        collegeName: form.collegeName.trim(),
-        location: form.location.trim(),
-        hours: form.hours.trim(),
-        avgWaitSeconds
+    setSavedBanner(false);
+    setErrorMsg('');
+
+    if (form.name.trim().length < 2 || !form.email.trim().includes('@')) {
+      setErrorMsg('Please enter a valid admin name and email address.');
+      return;
+    }
+    if (form.collegeName.trim().length < 2 || form.location.trim().length < 2 || form.department.trim().length < 2) {
+      setErrorMsg('Please fill in College Name, Department, and Counter Location.');
+      return;
+    }
+    if (form.counterNumber.trim().length < 1 || form.counterName.trim().length < 2) {
+      setErrorMsg('Please enter Counter Number and Counter Name.');
+      return;
+    }
+    if (!form.openTime || !form.closeTime || form.closeTime <= form.openTime) {
+      setErrorMsg('Closing Time must be later than Opening Time.');
+      return;
+    }
+    if (needsAuth && !form.authPassword) {
+      setErrorMsg('Please enter your admin password below to authorize saving changes.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.updateAdminProfile({
+        admin: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          department: form.department.trim()
+        },
+        counter: {
+          number: form.counterNumber.trim(),
+          name: form.counterName.trim(),
+          collegeName: form.collegeName.trim(),
+          department: form.department.trim(),
+          location: form.location.trim(),
+          openTime: form.openTime,
+          closeTime: form.closeTime
+        },
+        authPassword: form.authPassword || ''
+      });
+      setNeedsAuth(false);
+      setForm((prev) => ({ ...prev, authPassword: '' }));
+      setSavedBanner(true);
+    } catch (err) {
+      if (err.status === 401 && !needsAuth) {
+        setNeedsAuth(true);
+        setErrorMsg('Please enter your admin password below to authorize saving changes.');
+      } else {
+        setErrorMsg(err.message || 'Failed to save profile and counter settings.');
       }
-    });
-    setSavedBanner(true);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputCls =
@@ -171,15 +226,19 @@ export default function AdminProfile() {
               Admin Profile
             </span>
           </Link>
-          <Link
-            to="/admin/login"
-            className="flex items-center gap-3 px-2.5 py-2.5 rounded-[10px] bg-[#141416] text-white hover:bg-[#27272A] shadow-sm transition-all duration-200"
+          <button
+            type="button"
+            onClick={() => {
+              clearAdminToken();
+              navigate('/admin/login');
+            }}
+            className="flex items-center gap-3 px-2.5 py-2.5 rounded-[10px] bg-[#141416] text-white hover:bg-[#27272A] shadow-sm transition-all duration-200 text-left"
           >
             <span className="material-symbols-outlined text-[19px] shrink-0">logout</span>
             <span className="font-body text-[13.5px] font-semibold whitespace-nowrap lg:opacity-0 lg:group-hover/sidebar:opacity-100 transition-opacity duration-200">
               Sign Out
             </span>
-          </Link>
+          </button>
         </div>
       </aside>
 
@@ -203,10 +262,24 @@ export default function AdminProfile() {
           </div>
         )}
 
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-[10px] p-3.5 border bg-rose-50 text-rose-800 border-rose-200 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[20px]">error</span>
+            <p className="font-body text-[13px] font-medium">{errorMsg}</p>
+          </div>
+        )}
+
         <GlowCard innerClassName="px-5 py-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#141416] text-white flex items-center justify-center font-headline text-title-lg shrink-0">
-              {initials}
+            <div className="w-14 h-14 rounded-full bg-[#141416] text-white flex items-center justify-center font-headline text-title-lg shrink-0 overflow-hidden">
+              {form.avatar ? (
+                <img src={form.avatar} alt={form.name} className="w-full h-full object-cover" />
+              ) : (
+                initials
+              )}
             </div>
             <div>
               <p className="font-title text-title-lg text-[#141416]">{form.name}</p>
@@ -307,52 +380,51 @@ export default function AdminProfile() {
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-medium text-[#52525B]">Operating Hours</span>
-                <input
-                  type="text"
-                  value={form.hours}
-                  onChange={(e) => { setForm({ ...form, hours: e.target.value }); setSavedBanner(false); }}
-                  className={inputCls}
-                />
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-medium text-[#52525B]">Opening Time</span>
+                  <input
+                    type="time"
+                    value={form.openTime}
+                    onChange={(e) => { setForm({ ...form, openTime: e.target.value }); setSavedBanner(false); }}
+                    className={inputCls}
+                  />
+                </label>
 
-              <div className="flex flex-col gap-1 md:col-span-2">
-                <span className="font-label text-[12px] font-medium text-[#52525B]">Est. Wait Time per Token</span>
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      min={0}
-                      max={60}
-                      value={form.waitMin}
-                      onChange={(e) => { setForm({ ...form, waitMin: e.target.value }); setSavedBanner(false); }}
-                      className={`w-24 font-mono tabular-nums ${inputCls}`}
-                    />
-                    <span className="font-label text-[13px] text-[#71717A]">Minutes</span>
-                  </label>
-                  <label className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      min={0}
-                      max={59}
-                      value={form.waitSec}
-                      onChange={(e) => { setForm({ ...form, waitSec: e.target.value }); setSavedBanner(false); }}
-                      className={`w-24 font-mono tabular-nums ${inputCls}`}
-                    />
-                    <span className="font-label text-[13px] text-[#71717A]">Seconds</span>
-                  </label>
-                </div>
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] font-medium text-[#52525B]">Closing Time</span>
+                  <input
+                    type="time"
+                    value={form.closeTime}
+                    onChange={(e) => { setForm({ ...form, closeTime: e.target.value }); setSavedBanner(false); }}
+                    className={inputCls}
+                  />
+                </label>
               </div>
             </div>
+
+            {needsAuth && (
+              <label className="flex flex-col gap-1 p-3.5 rounded-[10px] bg-amber-50/80 border border-amber-200">
+                <span className="font-label text-[12px] font-semibold text-amber-900">Admin Password Required to Save</span>
+                <input
+                  type="password"
+                  required
+                  value={form.authPassword}
+                  onChange={(e) => setForm({ ...form, authPassword: e.target.value })}
+                  placeholder="Enter your admin password"
+                  className={`mt-1 ${inputCls}`}
+                />
+              </label>
+            )}
 
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 min-h-[38px] px-5 rounded-[8px] bg-gradient-to-b from-[#2A2A2E] to-[#111113] border border-[#09090B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-[0.98] transition-all duration-150"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-2 min-h-[38px] px-5 rounded-[8px] bg-gradient-to-b from-[#2A2A2E] to-[#111113] border border-[#09090B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-[0.98] disabled:opacity-60 transition-all duration-150"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
-                <span className="font-body text-[13px] font-semibold">Save Changes</span>
+                <span className="font-body text-[13px] font-semibold">{saving ? 'Saving...' : 'Save Changes'}</span>
               </button>
             </div>
           </form>

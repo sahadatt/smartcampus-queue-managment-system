@@ -1,0 +1,10 @@
+{
+  "name": "smartcampus-qa-testing",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Shared QA Automation & System Diagnostics Engine for SmartCampus SQMS",
+  "dependencies": {
+    "playwright-core": "^1.50.1"
+  }
+}
