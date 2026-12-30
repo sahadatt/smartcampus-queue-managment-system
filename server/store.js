@@ -762,6 +762,27 @@ export async function createToken(payload) {
       return resultToken;
     } catch (err) {
       if (err?.code === 11000) {
+        const isIdConflict =
+          !err?.keyPattern ||
+          Boolean(err.keyPattern.id) ||
+          String(err.message || '').includes('id_1');
+        if (!isIdConflict) {
+          throw err;
+        }
+        const existingIds = await Token.find({}, { id: 1, _id: 0 }).lean();
+        let maxSeq = seq;
+        for (const doc of existingIds) {
+          const m = /^F-(\d+)$/i.exec(String(doc?.id || ''));
+          if (m) {
+            const n = Number(m[1]);
+            if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+          }
+        }
+        const targetNext = maxSeq + 1;
+        await Counter.findOneAndUpdate(
+          { key: 'default', nextNum: { $lt: targetNext } },
+          { $set: { nextNum: targetNext } }
+        );
         continue;
       }
       throw err;

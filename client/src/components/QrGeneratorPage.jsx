@@ -14,7 +14,9 @@ function normalizeBaseUrl(raw) {
   try {
     const parsed = new URL(trimmed);
     if (!['http:', 'https:'].includes(parsed.protocol)) return '';
-    if (isLocalHostname(parsed.hostname)) return '';
+    const host = parsed.hostname.toLowerCase();
+    if (isLocalHostname(host)) return '';
+    if (host === 'your-app.vercel.app' || host === 'your-deployed-app.vercel.app') return '';
     return parsed.origin;
   } catch {
     return '';

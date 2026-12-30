@@ -118,6 +118,8 @@ npm --prefix client run build
 
 ## Changelog & Engineering Log
 
+- **2026-12-30 — QR Format Info & URL Fallback Fix:** Fixed MSB-first 15-bit format-info bit placement and dark-module preservation in `client/src/utils/qrCode.js` so generated QR codes decode reliably on all mobile cameras, and ignored placeholder hostnames in `client/src/components/QrGeneratorPage.jsx` so live Vercel deployments automatically use `window.location.origin`.
+- **2026-12-30 — Token Sequence Auto-Sync Fix:** Updated `createToken()` in `server/store.js` so that on MongoDB duplicate token `id` errors (`11000`), `Counter.nextNum` automatically syncs past the highest existing `F-XXX` token number instead of failing after 15 sequential retries (`409 Unable to allocate unique token number`).
 - **2026-12-30 — Premium A4 QR Standee & Poster Design:** Upgraded `client/src/components/QrGeneratorPage.jsx` and `@media print` rules in `client/src/index.css` with a framed institutional QR preview and single-page A4 print layout displaying the dynamic **College Name**, **Counter Number**, and **Building Name** (`counter.location`).
 - **2026-12-30 — QA Studio Removed:** Removed `dev:qa` script from `package.json` and retired QA Studio references from documentation.
 - **2026-12-30 — Admin Sidebar QR Generator:** Added `QR Generator` to the bottom of the Admin Sidebar (`QrGeneratorPage.jsx` + pure-ESM ISO/IEC 18004 encoder `qrCode.js`), supporting high-res PNG/SVG downloads, copyable `/join` link, A4 print-ready poster (`@media print`), and `VITE_PUBLIC_APP_URL` / non-localhost validation.

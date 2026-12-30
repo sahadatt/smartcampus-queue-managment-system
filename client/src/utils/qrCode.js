@@ -283,17 +283,17 @@ function buildMatrix(version, bits) {
     const candidate = grid.map((row, r) =>
       row.map((val, c) => (reserved[r][c] ? val : val ^ (maskFn(m, r, c) ? 1 : 0)))
     );
-    // Write format info for mask m
+    // Write format info for mask m (MSB b14 -> LSB b0)
     const fmt = FORMAT_INFO_M[m];
     for (let i = 0; i < 15; i++) {
-      const bit = (fmt >>> i) & 1;
+      const bit = (fmt >>> (14 - i)) & 1;
       if (i < 6) candidate[8][i] = bit;
       else if (i === 6) candidate[8][7] = bit;
       else if (i === 7) candidate[8][8] = bit;
       else if (i === 8) candidate[7][8] = bit;
       else candidate[14 - i][8] = bit;
 
-      if (i < 8) candidate[size - 1 - i][8] = bit;
+      if (i < 7) candidate[size - 1 - i][8] = bit;
       else candidate[8][size - 15 + i] = bit;
     }
 
