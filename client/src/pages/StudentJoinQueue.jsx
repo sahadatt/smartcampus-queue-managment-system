@@ -4,9 +4,20 @@ import { api } from '../api.js';
 import { subscribeQueueRealtime } from '../socket.js';
 import { formatClockIst } from '../components/TokenPassCard.jsx';
 
+const UI_META_KEY = 'smartcampus_ui_meta_v1';
+
+function readCachedUiMeta() {
+  try {
+    const raw = sessionStorage.getItem(UI_META_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function StudentJoinQueue() {
   const navigate = useNavigate();
-  const [state, setState] = useState(null);
+  const [state, setState] = useState(() => readCachedUiMeta());
   const [form, setForm] = useState({
     name: '',
     enrollment: '',
@@ -25,6 +36,24 @@ export default function StudentJoinQueue() {
     try {
       const data = await api.getState({ scope: 'public' });
       setState(data);
+      try {
+        sessionStorage.setItem(
+          UI_META_KEY,
+          JSON.stringify({
+            collegeName: data?.collegeName,
+            counter: data?.counter
+              ? {
+                  number: data.counter.number,
+                  name: data.counter.name,
+                  location: data.counter.location,
+                  hours: data.counter.hours
+                }
+              : undefined
+          })
+        );
+      } catch {
+        // ignore storage quota
+      }
     } catch {
       // ignore transient error
     }

@@ -74,9 +74,10 @@ export const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/
 
 async function request(path, options = {}) {
   const token = getAdminToken();
+  const hasBody = options.body !== undefined;
   const res = await fetch(`${API_BASE_URL}/api${path}`, {
     headers: {
-      'Content-Type': 'application/json',
+      ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {})
     },

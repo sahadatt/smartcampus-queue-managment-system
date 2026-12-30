@@ -92,6 +92,13 @@ export function isDbConnected() {
 let legacyIndexesChecked = false;
 let seededConfirmed = false;
 let lastSchedulerRunAt = 0;
+let cachedPublicState = null;
+let cachedPublicStateAt = 0;
+
+export function invalidatePublicStateCache() {
+  cachedPublicState = null;
+  cachedPublicStateAt = 0;
+}
 
 async function dropLegacyTokenIndexes() {
   if (legacyIndexesChecked || !isDbConnected()) return;
@@ -601,7 +608,7 @@ export async function getPublicSnapshot() {
         delaySinceOpenSec: etaMeta.delaySinceOpenSec
       }
     : null;
-  return {
+  const snap = {
     dbConnected: true,
     serverTime: nowMs,
     collegeName: counter?.collegeName || 'Enter College Name',
@@ -609,15 +616,21 @@ export async function getPublicSnapshot() {
     etaMeta,
     tokens: enrichTokensWithEta(activeTokensRaw, enrichedCounter, etaMeta, nowMs)
   };
+  cachedPublicState = { ...snap, admin: null, tokens: [], deletedHistory: [] };
+  cachedPublicStateAt = nowMs;
+  return snap;
 }
 
 export async function getFullState(authToken = '', options = {}) {
   const nowMs = Date.now();
-  if (nowMs - lastSchedulerRunAt >= 900) {
+  const scope = String(options?.scope || (authToken ? 'admin' : 'full')).toLowerCase();
+  if (scope === 'public' && !authToken && cachedPublicState && nowMs - cachedPublicStateAt < 1500) {
+    return { ...cachedPublicState, serverTime: nowMs };
+  }
+  if (nowMs - lastSchedulerRunAt >= 2500) {
     await maybeScheduledOpen(nowMs);
     await maybeAutoAdvance();
   }
-  const scope = String(options?.scope || (authToken ? 'admin' : 'full')).toLowerCase();
   const targetTokenUid = String(options?.tokenUid || '').trim();
   const targetTokenId = String(options?.tokenId || '').trim();
   const historyLimit = Math.min(200, Math.max(1, Number(options?.historyLimit || 100)));
@@ -691,7 +704,7 @@ export async function getFullState(authToken = '', options = {}) {
         delaySinceOpenSec: etaMeta.delaySinceOpenSec
       }
     : null;
-  return {
+  const result = {
     dbConnected: true,
     serverTime: nowMs,
     collegeName: counter?.collegeName || 'Enter College Name',
@@ -701,6 +714,11 @@ export async function getFullState(authToken = '', options = {}) {
     tokens: scope === 'public' ? [] : enrichTokensWithEta(tokens, enrichedCounter, etaMeta, nowMs),
     deletedHistory
   };
+  if (scope === 'public' && !authToken) {
+    cachedPublicState = result;
+    cachedPublicStateAt = nowMs;
+  }
+  return result;
 }
 
 export async function getDeletedHistoryReport(options = {}) {
