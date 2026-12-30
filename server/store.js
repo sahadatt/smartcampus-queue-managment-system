@@ -89,8 +89,26 @@ export function isDbConnected() {
   return mongoose.connection.readyState === 1;
 }
 
+let legacyIndexesChecked = false;
+
+async function dropLegacyTokenIndexes() {
+  if (legacyIndexesChecked || !isDbConnected()) return;
+  legacyIndexesChecked = true;
+  try {
+    const indexes = await Token.collection.indexes();
+    for (const idx of indexes) {
+      if (idx?.name && idx.name !== '_id_' && idx.key && Object.prototype.hasOwnProperty.call(idx.key, 'tokenId')) {
+        await Token.collection.dropIndex(idx.name);
+      }
+    }
+  } catch {
+    // ignore if collection or index does not exist
+  }
+}
+
 export async function ensureSeeded() {
   if (!isDbConnected()) return;
+  await dropLegacyTokenIndexes();
   const counterCount = await Counter.countDocuments();
   if (counterCount === 0) {
     await Counter.create(SEED_COUNTER);
@@ -762,10 +780,16 @@ export async function createToken(payload) {
       return resultToken;
     } catch (err) {
       if (err?.code === 11000) {
+        const msg = String(err.message || '');
+        if (err?.keyPattern?.tokenId || msg.includes('tokenId_1')) {
+          legacyIndexesChecked = false;
+          await dropLegacyTokenIndexes();
+          continue;
+        }
         const isIdConflict =
           !err?.keyPattern ||
           Boolean(err.keyPattern.id) ||
-          String(err.message || '').includes('id_1');
+          msg.includes('id_1');
         if (!isIdConflict) {
           throw err;
         }
