@@ -19,4 +19,6 @@ const queueTransitionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+queueTransitionSchema.index({ createdAt: -1 });
+
 export default mongoose.model('QueueTransition', queueTransitionSchema);

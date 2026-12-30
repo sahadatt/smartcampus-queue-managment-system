@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getMyTokenId, getMyTokenUid } from '../api.js';
 import { subscribeQueueRealtime } from '../socket.js';
@@ -11,9 +11,15 @@ export default function StudentDigitalToken() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [serverOffset, setServerOffset] = useState(0);
 
+  const [socketConnected, setSocketConnected] = useState(false);
+
   const loadState = async () => {
     try {
-      const data = await api.getState();
+      const data = await api.getState({
+        scope: 'token',
+        tokenUid: getMyTokenUid(),
+        tokenId: getMyTokenId()
+      });
       if (data?.serverTime) {
         setServerOffset(data.serverTime - Date.now());
       }
@@ -25,7 +31,6 @@ export default function StudentDigitalToken() {
 
   useEffect(() => {
     loadState();
-    const timer = setInterval(loadState, 2000);
     const onFocusOrVisible = () => {
       if (document.visibilityState === 'visible') loadState();
     };
@@ -38,15 +43,23 @@ export default function StudentDigitalToken() {
     } catch {
       // ignore
     }
-    const unsubSocket = subscribeQueueRealtime({ onUpdate: () => loadState() });
+    const unsubSocket = subscribeQueueRealtime({
+      onUpdate: () => loadState(),
+      onConnectionChange: (connected) => setSocketConnected(connected)
+    });
     return () => {
-      clearInterval(timer);
       window.removeEventListener('focus', loadState);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
       if (bc) bc.close();
       unsubSocket();
     };
   }, []);
+
+  useEffect(() => {
+    const intervalMs = socketConnected ? 15000 : 4000;
+    const timer = setInterval(loadState, intervalMs);
+    return () => clearInterval(timer);
+  }, [socketConnected]);
 
   const tokens = state?.tokens || [];
   const counter = state?.counter || {
@@ -68,7 +81,10 @@ export default function StudentDigitalToken() {
     : myId
       ? tokens.find((t) => t.id === myId)
       : undefined;
-  const { serving, ahead, isTerminal } = computeQueueMetrics(tokens, myToken);
+  const { serving, ahead, isTerminal } = useMemo(
+    () => computeQueueMetrics(tokens, myToken),
+    [tokens, myToken]
+  );
 
   useEffect(() => {
     if (!state || isTerminal || (counter.status !== 'active' && !counter.preOpenActive && !counter.waitingForAdmin)) return undefined;

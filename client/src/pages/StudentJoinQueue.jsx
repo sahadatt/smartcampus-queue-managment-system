@@ -19,9 +19,11 @@ export default function StudentJoinQueue() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [socketConnected, setSocketConnected] = useState(false);
+
   const loadState = async () => {
     try {
-      const data = await api.getState();
+      const data = await api.getState({ scope: 'public' });
       setState(data);
     } catch {
       // ignore transient error
@@ -30,7 +32,6 @@ export default function StudentJoinQueue() {
 
   useEffect(() => {
     loadState();
-    const timer = setInterval(loadState, 3000);
     let bc;
     try {
       bc = new BroadcastChannel('smartcampus_queue_v1');
@@ -38,13 +39,21 @@ export default function StudentJoinQueue() {
     } catch {
       // ignore
     }
-    const unsubSocket = subscribeQueueRealtime({ onUpdate: () => loadState() });
+    const unsubSocket = subscribeQueueRealtime({
+      onUpdate: () => loadState(),
+      onConnectionChange: (connected) => setSocketConnected(connected)
+    });
     return () => {
-      clearInterval(timer);
       if (bc) bc.close();
       unsubSocket();
     };
   }, []);
+
+  useEffect(() => {
+    const intervalMs = socketConnected ? 20000 : 5000;
+    const timer = setInterval(loadState, intervalMs);
+    return () => clearInterval(timer);
+  }, [socketConnected]);
 
   const counter = state?.counter;
   const counterStatus = counter?.status || 'closed';

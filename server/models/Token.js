@@ -26,4 +26,7 @@ const tokenSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+tokenSchema.index({ status: 1, createdAt: 1, id: 1 });
+tokenSchema.index({ createdAt: 1, id: 1 });
+
 export default mongoose.model('Token', tokenSchema);

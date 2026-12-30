@@ -23,4 +23,6 @@ const deletedHistorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+deletedHistorySchema.index({ createdAt: -1 });
+
 export default mongoose.model('DeletedHistory', deletedHistorySchema);

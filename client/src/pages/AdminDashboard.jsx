@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, clearAdminToken, getAdminToken } from '../api.js';
 import { subscribeQueueRealtime } from '../socket.js';
@@ -9,9 +9,9 @@ import {
   LogoutConfirmModal
 } from '../components/AdminAccountModals.jsx';
 import AnimatedModal from '../components/AnimatedModal.jsx';
-import QrGeneratorPage from '../components/QrGeneratorPage.jsx';
 import TokenPassCard, { computeEstSeconds, computeQueueMetrics, formatEstWait, formatGeneratedAt } from '../components/TokenPassCard.jsx';
-import { downloadDeletedHistoryPdf } from '../utils/deletedHistoryPdf.js';
+
+const QrGeneratorPage = lazy(() => import('../components/QrGeneratorPage.jsx'));
 import {
   DASHBOARD_THEMES,
   getSavedAdminTheme,
@@ -562,13 +562,15 @@ export default function AdminDashboard() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pauseOpen, issueOpen, previewTok, editTok, deleteTok, historyOpen, closeConfirmOpen, resetConfirmOpen, profileEditOpen, settingsOpen, logoutConfirmOpen, state?.counter?.status]);
 
+  const [socketConnected, setSocketConnected] = useState(false);
+
   const loadState = async () => {
     if (!getAdminToken()) {
       navigate('/admin/login', { replace: true });
       return;
     }
     try {
-      const data = await api.getState();
+      const data = await api.getState({ scope: 'admin', historyLimit: 100 });
       if (!data?.admin) {
         clearAdminToken();
         navigate('/admin/login', { replace: true });
@@ -585,7 +587,6 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     loadState();
-    const timer = setInterval(loadState, 3000);
     let bc;
     try {
       bc = new BroadcastChannel('smartcampus_queue_v1');
@@ -593,13 +594,22 @@ export default function AdminDashboard() {
     } catch {
       // ignore
     }
-    const unsubSocket = subscribeQueueRealtime({ admin: true, onUpdate: () => loadState() });
+    const unsubSocket = subscribeQueueRealtime({
+      admin: true,
+      onUpdate: () => loadState(),
+      onConnectionChange: (connected) => setSocketConnected(connected)
+    });
     return () => {
-      clearInterval(timer);
       if (bc) bc.close();
       unsubSocket();
     };
   }, []);
+
+  useEffect(() => {
+    const intervalMs = socketConnected ? 15000 : 5000;
+    const timer = setInterval(loadState, intervalMs);
+    return () => clearInterval(timer);
+  }, [socketConnected]);
 
   const counter = state?.counter || {
     number: '01',
@@ -643,25 +653,29 @@ export default function AdminDashboard() {
   }, [Boolean(previewTok), Boolean(serving), counter.status, isAutoMode]);
 
   const q = search.trim().toLowerCase();
-  const filtered = tokens.filter((t) => {
-    const matchF = filter === 'all' || t.status === filter;
-    const matchQ =
-      !q ||
-      t.id.toLowerCase().includes(q) ||
-      t.name.toLowerCase().includes(q) ||
-      (t.enrollment || '').toLowerCase().includes(q);
-    return matchF && matchQ;
-  }).reverse();
+  const filtered = useMemo(() => {
+    return tokens.filter((t) => {
+      const matchF = filter === 'all' || t.status === filter;
+      const matchQ =
+        !q ||
+        t.id.toLowerCase().includes(q) ||
+        t.name.toLowerCase().includes(q) ||
+        (t.enrollment || '').toLowerCase().includes(q);
+      return matchF && matchQ;
+    }).reverse();
+  }, [tokens, filter, q]);
 
-  const filteredDeletedHistory = deletedHistory.filter((h) => {
-    if (!q) return true;
-    return (
-      (h.id || '').toLowerCase().includes(q) ||
-      (h.name || '').toLowerCase().includes(q) ||
-      (h.enrollment || '').toLowerCase().includes(q) ||
-      (h.reason || '').toLowerCase().includes(q)
-    );
-  });
+  const filteredDeletedHistory = useMemo(() => {
+    return deletedHistory.filter((h) => {
+      if (!q) return true;
+      return (
+        (h.id || '').toLowerCase().includes(q) ||
+        (h.name || '').toLowerCase().includes(q) ||
+        (h.enrollment || '').toLowerCase().includes(q) ||
+        (h.reason || '').toLowerCase().includes(q)
+      );
+    });
+  }, [deletedHistory, q]);
 
   const handleOpenCounter = async () => {
     if (counter.autoStart) return;
@@ -795,7 +809,10 @@ export default function AdminDashboard() {
     if (pdfDownloading) return;
     setPdfDownloading(true);
     try {
-      const report = await api.getDeletedHistory();
+      const [report, { downloadDeletedHistoryPdf }] = await Promise.all([
+        api.getDeletedHistory(),
+        import('../utils/deletedHistoryPdf.js')
+      ]);
       const fileName = downloadDeletedHistoryPdf(report);
       showToast('success', `Downloaded ${fileName}`);
     } catch (err) {
@@ -1124,11 +1141,19 @@ export default function AdminDashboard() {
         </header>
 
         {activeSection === 'qr' ? (
-          <QrGeneratorPage
-            counter={counter}
-            collegeName={state?.collegeName || counter.collegeName}
-            onNotify={showToast}
-          />
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center text-slate-500 font-body text-sm">
+                Loading QR Generator...
+              </div>
+            }
+          >
+            <QrGeneratorPage
+              counter={counter}
+              collegeName={state?.collegeName || counter.collegeName}
+              onNotify={showToast}
+            />
+          </Suspense>
         ) : (
         <>
         {/* Overview KPI Strip (Joint compact 4-cell bar with sliding border highlight) */}

@@ -91,8 +91,25 @@ async function request(path, options = {}) {
   return data;
 }
 
+const inFlightStateRequests = new Map();
+
 export const api = {
-  getState: () => request('/state'),
+  getState: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.scope) qs.set('scope', params.scope);
+    if (params.tokenUid) qs.set('tokenUid', params.tokenUid);
+    if (params.tokenId) qs.set('tokenId', params.tokenId);
+    if (params.historyLimit) qs.set('historyLimit', String(params.historyLimit));
+    const query = qs.toString();
+    const path = query ? `/state?${query}` : '/state';
+    const existing = inFlightStateRequests.get(path);
+    if (existing) return existing;
+    const req = request(path).finally(() => {
+      inFlightStateRequests.delete(path);
+    });
+    inFlightStateRequests.set(path, req);
+    return req;
+  },
   getAdminMe: () => request('/admin/me'),
   getDeletedHistory: () => request('/deleted-history'),
   createToken: async (payload, { saveAsMyToken = false } = {}) => {

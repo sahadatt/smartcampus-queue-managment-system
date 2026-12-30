@@ -44,15 +44,24 @@ async function requireAdmin(req, _res, next) {
 
 router.get('/state', async (req, res, next) => {
   try {
-    res.json(await getFullState(extractBearerToken(req)));
+    res.set('Cache-Control', 'no-store');
+    res.json(
+      await getFullState(extractBearerToken(req), {
+        scope: req.query.scope,
+        tokenUid: req.query.tokenUid,
+        tokenId: req.query.tokenId,
+        historyLimit: req.query.historyLimit
+      })
+    );
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/deleted-history', requireAdmin, async (_req, res, next) => {
+router.get('/deleted-history', requireAdmin, async (req, res, next) => {
   try {
-    res.json(await getDeletedHistoryReport());
+    res.set('Cache-Control', 'no-store');
+    res.json(await getDeletedHistoryReport({ limit: req.query.limit }));
   } catch (err) {
     next(err);
   }

@@ -90,6 +90,8 @@ export function isDbConnected() {
 }
 
 let legacyIndexesChecked = false;
+let seededConfirmed = false;
+let lastSchedulerRunAt = 0;
 
 async function dropLegacyTokenIndexes() {
   if (legacyIndexesChecked || !isDbConnected()) return;
@@ -107,7 +109,7 @@ async function dropLegacyTokenIndexes() {
 }
 
 export async function ensureSeeded() {
-  if (!isDbConnected()) return;
+  if (!isDbConnected() || seededConfirmed) return;
   await dropLegacyTokenIndexes();
   const counterCount = await Counter.countDocuments();
   if (counterCount === 0) {
@@ -121,6 +123,7 @@ export async function ensureSeeded() {
   if (histCount === 0 && SEED_HISTORY.length > 0) {
     await DeletedHistory.insertMany(SEED_HISTORY);
   }
+  seededConfirmed = true;
 }
 
 function nowTime() {
@@ -161,6 +164,7 @@ let scheduledOpening = false;
 export async function maybeScheduledOpen(nowMs = Date.now()) {
   if (scheduledOpening) return;
   scheduledOpening = true;
+  lastSchedulerRunAt = nowMs;
   try {
     const todayStr = getKolkataDateStr(nowMs);
     if (!isDbConnected()) {
@@ -556,11 +560,18 @@ function hashResetCode(code) {
   return crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
 }
 
-export async function getFullState(authToken = '') {
-  await maybeScheduledOpen();
-  await maybeAutoAdvance();
-  const auth = authToken ? await authenticateAdminToken(authToken) : null;
+export async function getFullState(authToken = '', options = {}) {
   const nowMs = Date.now();
+  if (nowMs - lastSchedulerRunAt >= 900) {
+    await maybeScheduledOpen(nowMs);
+    await maybeAutoAdvance();
+  }
+  const scope = String(options?.scope || (authToken ? 'admin' : 'full')).toLowerCase();
+  const targetTokenUid = String(options?.tokenUid || '').trim();
+  const targetTokenId = String(options?.tokenId || '').trim();
+  const historyLimit = Math.min(200, Math.max(1, Number(options?.historyLimit || 100)));
+  const auth = authToken ? await authenticateAdminToken(authToken) : null;
+
   if (!isDbConnected()) {
     const etaMeta = computeEtaStats(memoryState.counter, memoryState.tokens, nowMs);
     const enrichedCounter = {
@@ -570,6 +581,20 @@ export async function getFullState(authToken = '') {
       waitingForAdmin: etaMeta.waitingForAdmin,
       delaySinceOpenSec: etaMeta.delaySinceOpenSec
     };
+    const allEnriched =
+      scope === 'public'
+        ? []
+        : enrichTokensWithEta(memoryState.tokens, enrichedCounter, etaMeta, nowMs);
+    const scopedTokens =
+      scope === 'token'
+        ? allEnriched.filter(
+            (t) =>
+              t.status === 'serving' ||
+              t.status === 'waiting' ||
+              (targetTokenUid && t.tokenUid === targetTokenUid) ||
+              (targetTokenId && t.id === targetTokenId)
+          )
+        : allEnriched;
     return {
       dbConnected: false,
       serverTime: nowMs,
@@ -577,15 +602,33 @@ export async function getFullState(authToken = '') {
       counter: enrichedCounter,
       etaMeta,
       admin: auth ? auth.safeAdmin : null,
-      tokens: enrichTokensWithEta(memoryState.tokens, enrichedCounter, etaMeta, nowMs),
-      deletedHistory: memoryState.deletedHistory
+      tokens: scopedTokens,
+      deletedHistory: auth && (scope === 'admin' || scope === 'full') ? memoryState.deletedHistory.slice(0, historyLimit) : []
     };
   }
+
   await ensureSeeded();
+  const counterPromise = Counter.findOne({ key: 'default' }).lean();
+  let tokensPromise;
+  if (scope === 'public') {
+    tokensPromise = Token.find({ status: { $in: ['serving', 'waiting'] } }, { id: 1, status: 1, createdAt: 1 }).lean();
+  } else if (scope === 'token') {
+    const orFilter = [{ status: { $in: ['serving', 'waiting'] } }];
+    if (targetTokenUid) orFilter.push({ tokenUid: targetTokenUid });
+    if (targetTokenId) orFilter.push({ id: targetTokenId });
+    tokensPromise = Token.find({ $or: orFilter }).sort({ createdAt: 1, id: 1 }).lean();
+  } else {
+    tokensPromise = Token.find().sort({ createdAt: 1, id: 1 }).lean();
+  }
+  const historyPromise =
+    auth && (scope === 'admin' || scope === 'full')
+      ? DeletedHistory.find().sort({ createdAt: -1 }).limit(historyLimit).lean()
+      : Promise.resolve([]);
+
   const [counter, tokens, deletedHistory] = await Promise.all([
-    Counter.findOne({ key: 'default' }).lean(),
-    Token.find().sort({ createdAt: 1, id: 1 }).lean(),
-    DeletedHistory.find().sort({ createdAt: -1 }).lean()
+    counterPromise,
+    tokensPromise,
+    historyPromise
   ]);
   const etaMeta = computeEtaStats(counter, tokens, nowMs);
   const enrichedCounter = counter
@@ -604,23 +647,24 @@ export async function getFullState(authToken = '') {
     counter: enrichedCounter,
     etaMeta,
     admin: auth ? auth.safeAdmin : null,
-    tokens: enrichTokensWithEta(tokens, enrichedCounter, etaMeta, nowMs),
+    tokens: scope === 'public' ? [] : enrichTokensWithEta(tokens, enrichedCounter, etaMeta, nowMs),
     deletedHistory
   };
 }
 
-export async function getDeletedHistoryReport() {
+export async function getDeletedHistoryReport(options = {}) {
+  const limit = Math.min(500, Math.max(1, Number(options?.limit || 250)));
   if (!isDbConnected()) {
     return {
       collegeName: memoryState.counter.collegeName || 'Enter College Name',
       counter: memoryState.counter,
-      deletedHistory: memoryState.deletedHistory
+      deletedHistory: memoryState.deletedHistory.slice(0, limit)
     };
   }
   await ensureSeeded();
   const [counter, deletedHistory] = await Promise.all([
     Counter.findOne({ key: 'default' }).lean(),
-    DeletedHistory.find().sort({ createdAt: -1 }).lean()
+    DeletedHistory.find().sort({ createdAt: -1 }).limit(limit).lean()
   ]);
   return {
     collegeName: counter?.collegeName || 'Enter College Name',

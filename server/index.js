@@ -55,7 +55,12 @@ app.use((err, _req, res, _next) => {
 
 async function start() {
   try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2500 });
+    await mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 20,
+      minPoolSize: 2
+    });
     console.log('Connected to MongoDB:', MONGO_URI);
     await ensureSeeded();
   } catch (err) {
