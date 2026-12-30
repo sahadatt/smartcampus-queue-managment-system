@@ -5,6 +5,7 @@ export function subscribeQueueRealtime({ admin = false, onUpdate, onConnectionCh
   let hasConnectedOnce = false;
   const socket = io(API_BASE_URL || window.location.origin, {
     transports: ['websocket', 'polling'],
+    withCredentials: true,
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,

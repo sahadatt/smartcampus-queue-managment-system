@@ -8,7 +8,9 @@
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
-    "build": "npm run install:all && npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "predeploy": "npm test",
+    "build": "npm test && npm run install:all && npm --prefix client run build",
     "start": "npm --prefix server start"
   },
   "devDependencies": {

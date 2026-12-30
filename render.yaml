@@ -3,7 +3,7 @@ services:
     name: smartcampus-sqms-backend
     runtime: node
     plan: free
-    buildCommand: npm --prefix server install
+    buildCommand: npm --prefix server install && npm --prefix server test
     startCommand: npm --prefix server start
     healthCheckPath: /api/health
     envVars:

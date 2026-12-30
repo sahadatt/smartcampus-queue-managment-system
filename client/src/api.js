@@ -76,9 +76,10 @@ async function request(path, options = {}) {
   const token = getAdminToken();
   const hasBody = options.body !== undefined;
   const res = await fetch(`${API_BASE_URL}/api${path}`, {
+    credentials: 'include',
     headers: {
       ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token && token !== 'cookie' ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {})
     },
     ...options
@@ -87,6 +88,18 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const err = new Error(data.error || 'Request failed');
     err.status = res.status;
+    err.code = data.code || '';
+    const retryHdr = res.headers.get('Retry-After');
+    const remHdr = res.headers.get('RateLimit-Remaining');
+    const limHdr = res.headers.get('RateLimit-Limit');
+    err.retryAfterSeconds =
+      Number.isFinite(Number(data.retryAfterSeconds)) && Number(data.retryAfterSeconds) > 0
+        ? Number(data.retryAfterSeconds)
+        : retryHdr !== null && Number.isFinite(Number(retryHdr))
+          ? Number(retryHdr)
+          : 0;
+    err.remainingAttempts = remHdr !== null && Number.isFinite(Number(remHdr)) ? Number(remHdr) : null;
+    err.rateLimit = limHdr !== null && Number.isFinite(Number(limHdr)) ? Number(limHdr) : null;
     throw err;
   }
   return data;
@@ -100,6 +113,7 @@ export const api = {
     if (params.scope) qs.set('scope', params.scope);
     if (params.tokenUid) qs.set('tokenUid', params.tokenUid);
     if (params.tokenId) qs.set('tokenId', params.tokenId);
+    if (params.tokensLimit) qs.set('tokensLimit', String(params.tokensLimit));
     if (params.historyLimit) qs.set('historyLimit', String(params.historyLimit));
     const query = qs.toString();
     const path = query ? `/state?${query}` : '/state';
@@ -112,7 +126,22 @@ export const api = {
     return req;
   },
   getAdminMe: () => request('/admin/me'),
-  getDeletedHistory: () => request('/deleted-history'),
+  getTokens: ({ cursor = '', limit = 50, status = '', q = '' } = {}) => {
+    const qs = new URLSearchParams();
+    if (cursor) qs.set('cursor', cursor);
+    if (limit) qs.set('limit', String(limit));
+    if (status) qs.set('status', status);
+    if (q) qs.set('q', q);
+    const query = qs.toString();
+    return request(query ? `/tokens?${query}` : '/tokens');
+  },
+  getDeletedHistory: ({ cursor = '', limit = 100 } = {}) => {
+    const qs = new URLSearchParams();
+    if (cursor) qs.set('cursor', cursor);
+    if (limit) qs.set('limit', String(limit));
+    const query = qs.toString();
+    return request(query ? `/deleted-history?${query}` : '/deleted-history');
+  },
   createToken: async (payload, { saveAsMyToken = false } = {}) => {
     const token = await request('/tokens', { method: 'POST', body: JSON.stringify(payload) });
     if (saveAsMyToken && token?.id) {
@@ -165,14 +194,25 @@ export const api = {
     return res;
   },
   adminLogin: async ({ rememberMe = true, ...payload }) => {
-    const res = await request('/admin/login', { method: 'POST', body: JSON.stringify(payload) });
-    if (res?.token) setAdminToken(res.token, rememberMe);
+    const res = await request('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, rememberMe })
+    });
+    if (res?.token || res?.id) setAdminToken('cookie', rememberMe);
     notifyQueueUpdate();
     return res;
   },
+  adminLogout: async () => {
+    try {
+      await request('/admin/logout', { method: 'POST' });
+    } finally {
+      clearAdminToken();
+      notifyQueueUpdate();
+    }
+  },
   updateAdminProfile: async (payload) => {
     const res = await request('/admin/profile', { method: 'PATCH', body: JSON.stringify(payload) });
-    if (res?.token) setAdminToken(res.token);
+    if (res?.token) setAdminToken('cookie');
     notifyQueueUpdate();
     return res;
   },
@@ -180,7 +220,7 @@ export const api = {
     request('/admin/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: async (payload) => {
     const res = await request('/admin/reset-password', { method: 'POST', body: JSON.stringify(payload) });
-    if (res?.token) setAdminToken(res.token);
+    if (res?.token || res?.ok) setAdminToken('cookie');
     return res;
   }
 };

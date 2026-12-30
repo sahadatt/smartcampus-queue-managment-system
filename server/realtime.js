@@ -1,12 +1,32 @@
 import { Server } from 'socket.io';
+import { PERMISSIONS, hasPermission } from './rbac.js';
 
 let io = null;
 let snapshotProvider = null;
 
+function readSessionCookie(cookieHeader) {
+  const raw = String(cookieHeader || '');
+  if (!raw) return '';
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === 'smartcampus_admin_session') {
+      const val = part.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return '';
+}
+
 export function initRealtime(httpServer, { authenticateAdminToken, getPublicSnapshot } = {}) {
   snapshotProvider = typeof getPublicSnapshot === 'function' ? getPublicSnapshot : null;
   io = new Server(httpServer, {
-    cors: { origin: '*', methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
+    cors: { origin: true, credentials: true, methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
     transports: ['websocket', 'polling'],
     allowUpgrades: true,
     pingInterval: 25000,
@@ -14,12 +34,15 @@ export function initRealtime(httpServer, { authenticateAdminToken, getPublicSnap
   });
 
   io.on('connection', async (socket) => {
-    const adminJwt = String(socket.handshake.auth?.token || '').trim();
+    const authToken = String(socket.handshake.auth?.token || '').trim();
+    const adminJwt = authToken && authToken !== 'cookie'
+      ? authToken
+      : readSessionCookie(socket.handshake.headers?.cookie);
     let isAdmin = false;
     if (adminJwt && typeof authenticateAdminToken === 'function') {
       try {
         const auth = await authenticateAdminToken(adminJwt);
-        if (auth?.safeAdmin) {
+        if (auth?.safeAdmin && hasPermission(auth.safeAdmin, PERMISSIONS.QUEUE_READ)) {
           isAdmin = true;
         }
       } catch {

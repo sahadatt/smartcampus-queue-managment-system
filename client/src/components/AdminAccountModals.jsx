@@ -13,8 +13,30 @@ export function getInitials(name) {
   );
 }
 
-export function AdminAvatar({ admin, sizeClass = 'w-8 h-8 text-[11px]' }) {
-  const hasPhoto = Boolean(admin?.avatar);
+function resolveAvatarSrc(admin, width = 32) {
+  const v = admin?.avatarVariants;
+  if (v && (v.small || v.medium || v.large)) {
+    if (width <= 64) return v.small || v.medium || v.large || admin?.avatar || '';
+    if (width <= 192) return v.medium || v.large || v.small || admin?.avatar || '';
+    return v.large || v.medium || v.small || admin?.avatar || '';
+  }
+  return admin?.avatar || '';
+}
+
+function buildAvatarSrcSet(admin) {
+  const v = admin?.avatarVariants;
+  if (!v) return undefined;
+  const parts = [];
+  if (v.small) parts.push(`${v.small} 64w`);
+  if (v.medium) parts.push(`${v.medium} 192w`);
+  if (v.large) parts.push(`${v.large} 512w`);
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
+export function AdminAvatar({ admin, sizeClass = 'w-8 h-8 text-[11px]', width = 32, height = 32, lazy = false }) {
+  const avatarSrc = resolveAvatarSrc(admin, width);
+  const avatarSrcSet = buildAvatarSrcSet(admin);
+  const hasPhoto = Boolean(avatarSrc);
   return (
     <span
       className={`inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 font-headline font-bold select-none ${
@@ -22,7 +44,17 @@ export function AdminAvatar({ admin, sizeClass = 'w-8 h-8 text-[11px]' }) {
       } ${sizeClass}`}
     >
       {hasPhoto ? (
-        <img src={admin.avatar} alt={admin?.name || 'Admin'} className="w-full h-full object-cover scale-[1.04]" />
+        <img
+          src={avatarSrc}
+          srcSet={avatarSrcSet}
+          sizes={`${width}px`}
+          alt={admin?.name || 'Admin'}
+          width={width}
+          height={height}
+          loading={lazy ? 'lazy' : 'eager'}
+          decoding="async"
+          className="w-full h-full object-cover scale-[1.04]"
+        />
       ) : (
         getInitials(admin?.name)
       )}
@@ -30,31 +62,37 @@ export function AdminAvatar({ admin, sizeClass = 'w-8 h-8 text-[11px]' }) {
   );
 }
 
-function resizeImageFileToDataUrl(file, maxSize = 192) {
+function renderSquareWebp(img, size, quality = 0.85) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const side = Math.min(img.width, img.height);
+  const sx = (img.width - side) / 2;
+  const sy = (img.height - side) / 2;
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  const webp = canvas.toDataURL('image/webp', quality);
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality);
+}
+
+function generateResponsiveWebpAvatars(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read selected image file.'));
     reader.onload = () => {
       const src = String(reader.result || '');
       const img = new Image();
-      img.onerror = () => resolve(src);
+      img.onerror = () => resolve({ small: src, medium: src, large: src });
       img.onload = () => {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = maxSize;
-          canvas.height = maxSize;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            resolve(src);
-            return;
-          }
-          const side = Math.min(img.width, img.height);
-          const sx = (img.width - side) / 2;
-          const sy = (img.height - side) / 2;
-          ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
-          resolve(canvas.toDataURL('image/jpeg', 0.86));
+          resolve({
+            small: renderSquareWebp(img, 64, 0.84) || src,
+            medium: renderSquareWebp(img, 192, 0.86) || src,
+            large: renderSquareWebp(img, 512, 0.86) || src
+          });
         } catch {
-          resolve(src);
+          resolve({ small: src, medium: src, large: src });
         }
       };
       img.src = src;
@@ -82,6 +120,7 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
     name: admin?.name || '',
     email: admin?.email || '',
     avatar: admin?.avatar || '',
+    avatarVariants: admin?.avatarVariants || null,
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -106,6 +145,7 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
       name: admin?.name || '',
       email: admin?.email || '',
       avatar: admin?.avatar || '',
+      avatarVariants: admin?.avatarVariants || null,
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
@@ -131,9 +171,13 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
       return;
     }
     try {
-      const dataUrl = await resizeImageFileToDataUrl(file);
+      const variants = await generateResponsiveWebpAvatars(file);
       setError('');
-      setForm((prev) => ({ ...prev, avatar: dataUrl }));
+      setForm((prev) => ({
+        ...prev,
+        avatar: variants.medium,
+        avatarVariants: variants
+      }));
     } catch (err) {
       setError(err.message || 'Could not process image.');
     }
@@ -179,7 +223,10 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
       const adminPayload = {
         name: cleanName,
         email: cleanEmail,
-        avatar: form.avatar || ''
+        avatar: form.avatar || '',
+        avatarVariants: form.avatar
+          ? (form.avatarVariants || { small: form.avatar, medium: form.avatar, large: form.avatar })
+          : { small: '', medium: '', large: '' }
       };
       if (wantsPasswordChange) {
         adminPayload.currentPassword = form.currentPassword;
@@ -283,7 +330,7 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
         {mode === 'edit' ? (
           <form onSubmit={handleSaveEdit} noValidate className="flex flex-col gap-3.5">
             <div className="flex items-center gap-3.5 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#0F172A] border border-slate-200/80 dark:border-slate-800">
-              <AdminAvatar admin={form} sizeClass="w-14 h-14 text-[17px]" />
+              <AdminAvatar admin={form} sizeClass="w-14 h-14 text-[17px]" width={56} height={56} lazy />
               <div className="flex flex-col gap-1.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-body text-[12.5px] font-semibold text-[#0F172A] dark:text-slate-100 cursor-pointer transition-colors">
@@ -294,7 +341,7 @@ export function AdminEditProfileModal({ open, admin, onClose, onSaved, onNotify 
                   {form.avatar && (
                     <button
                       type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, avatar: '' }))}
+                      onClick={() => setForm((prev) => ({ ...prev, avatar: '', avatarVariants: null }))}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] font-body text-[12px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>

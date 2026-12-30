@@ -98,9 +98,10 @@ export default function AdminProfile() {
         counterName: data.counter?.name || 'Main Counter',
         collegeName: data.collegeName || data.counter?.collegeName || 'Enter College Name',
         location: data.counter?.location || 'Main Building',
+        avatar: data.admin?.avatar || '',
+        avatarVariants: data.admin?.avatarVariants || null,
         openTime: data.counter?.openTime || '',
-        closeTime: data.counter?.closeTime || '',
-        avatar: data.admin?.avatar || ''
+        closeTime: data.counter?.closeTime || ''
       }));
     }).catch(() => {});
   }, []);
@@ -276,7 +277,21 @@ export default function AdminProfile() {
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-[#141416] text-white flex items-center justify-center font-headline text-title-lg shrink-0 overflow-hidden">
               {form.avatar ? (
-                <img src={form.avatar} alt={form.name} className="w-full h-full object-cover" />
+                <img
+                  src={form.avatarVariants?.medium || form.avatar}
+                  srcSet={
+                    form.avatarVariants
+                      ? `${form.avatarVariants.small} 64w, ${form.avatarVariants.medium} 192w, ${form.avatarVariants.large} 512w`
+                      : undefined
+                  }
+                  sizes="56px"
+                  alt={form.name}
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 initials
               )}

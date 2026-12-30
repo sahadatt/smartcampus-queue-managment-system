@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import StudentJoinQueue from './pages/StudentJoinQueue.jsx';
 
 const StudentDigitalToken = lazy(() => import('./pages/StudentDigitalToken.jsx'));
@@ -16,17 +16,20 @@ function RouteFallback() {
 }
 
 export default function App() {
+  const location = useLocation();
   return (
     <Suspense fallback={<RouteFallback />}>
-      <Routes>
-        <Route path="/" element={<StudentJoinQueue />} />
-        <Route path="/join" element={<StudentJoinQueue />} />
-        <Route path="/token" element={<StudentDigitalToken />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/profile" element={<AdminProfile />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div key={location.pathname} className="page-transition-enter">
+        <Routes location={location}>
+          <Route path="/" element={<StudentJoinQueue />} />
+          <Route path="/join" element={<StudentJoinQueue />} />
+          <Route path="/token" element={<StudentDigitalToken />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/profile" element={<AdminProfile />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
     </Suspense>
   );
 }

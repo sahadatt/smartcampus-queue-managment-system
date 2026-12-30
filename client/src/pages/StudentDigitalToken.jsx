@@ -8,6 +8,7 @@ import TokenPassCard, { computeEstSeconds, computeQueueMetrics } from '../compon
 export default function StudentDigitalToken() {
   const [state, setState] = useState(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [actionError, setActionError] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [serverOffset, setServerOffset] = useState(0);
 
@@ -120,9 +121,27 @@ export default function StudentDigitalToken() {
 
   const handleConfirmCancel = async () => {
     if (!myToken) return;
-    await api.cancelToken(myToken.id);
+    const prevState = state;
+    const targetId = myToken.id;
+    setActionError('');
     setCancelOpen(false);
-    await loadState();
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            tokens: (prev.tokens || []).map((t) =>
+              t.id === targetId ? { ...t, status: 'cancelled' } : t
+            )
+          }
+        : prev
+    );
+    try {
+      await api.cancelToken(targetId);
+      await loadState();
+    } catch (err) {
+      setState(prevState);
+      setActionError(err?.message || 'Unable to cancel token. Please try again.');
+    }
   };
 
   return (
@@ -144,6 +163,11 @@ export default function StudentDigitalToken() {
       </header>
 
       <main className="flex-1 min-h-0 px-3.5 py-2.5 flex flex-col justify-center overflow-hidden">
+        {actionError && (
+          <div role="alert" className="mb-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[12.5px] text-rose-700 font-medium">
+            {actionError}
+          </div>
+        )}
         <TokenPassCard
           token={myToken}
           counter={counter}

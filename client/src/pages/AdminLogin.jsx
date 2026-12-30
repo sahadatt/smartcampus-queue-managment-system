@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 
@@ -18,7 +18,22 @@ export default function AdminLogin() {
   const [errConfirmPwd, setErrConfirmPwd] = useState(false);
   const [errName, setErrName] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [retryAfterSec, setRetryAfterSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (retryAfterSec <= 0) return undefined;
+    const timer = setInterval(() => {
+      setRetryAfterSec((prev) => {
+        if (prev <= 1) {
+          setAuthError('');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [retryAfterSec > 0]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,7 +59,18 @@ export default function AdminLogin() {
       });
       navigate('/admin/dashboard');
     } catch (err) {
-      setAuthError(err.message || 'Authentication failed.');
+      if (err?.status === 429 && err?.retryAfterSeconds > 0) {
+        setRetryAfterSec(err.retryAfterSeconds);
+        setAuthError('');
+      } else if (err?.status === 401 && err?.remainingAttempts !== null && !isRegister) {
+        const left = err.remainingAttempts;
+        const limit = err.rateLimit || 5;
+        setAuthError(
+          `Invalid email or password. ${left} ${left === 1 ? 'chance' : 'chances'} left out of ${limit}.`
+        );
+      } else {
+        setAuthError(err.message || 'Authentication failed.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -191,15 +217,17 @@ export default function AdminLogin() {
               <span className="font-body text-body-sm text-navy">Remember me</span>
             </label>
 
-            {authError && (
-              <div role="alert" className="rounded-md bg-status-red-container text-on-status-red-container px-3.5 py-2.5 font-body text-body-sm">
-                {authError}
+            {(retryAfterSec > 0 || authError) && (
+              <div role="alert" className="rounded-md bg-status-red-container text-on-status-red-container px-3.5 py-2.5 font-body text-body-sm tabular-nums">
+                {retryAfterSec > 0
+                  ? `Too many login attempts. Retry after ${retryAfterSec}s.`
+                  : authError}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || retryAfterSec > 0}
               className="w-full inline-flex items-center justify-center gap-2 min-h-[46px] px-gutter-lg py-2 rounded bg-light-primary text-light-on-primary shadow-sm hover:bg-royal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal focus-visible:ring-offset-2 transition-colors duration-state-change mt-1 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>

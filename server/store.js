@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import argon2 from 'argon2';
 import mongoose from 'mongoose';
 import Counter from './models/Counter.js';
 import Token from './models/Token.js';
@@ -9,10 +10,14 @@ import DeletedHistory from './models/DeletedHistory.js';
 import QueueTransition from './models/QueueTransition.js';
 import { emitRealtimeUpdate } from './realtime.js';
 import Admin from './models/Admin.js';
+import Session from './models/Session.js';
+import { getRolePermissions, hasPermission, PERMISSIONS } from './rbac.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const FALLBACK_DATA_DIR = path.resolve(__dirname, '.data');
+const FALLBACK_DATA_DIR = process.env.SQMS_DATA_DIR
+  ? path.resolve(process.env.SQMS_DATA_DIR)
+  : path.resolve(__dirname, '.data');
 const FALLBACK_STATE_FILE = path.join(FALLBACK_DATA_DIR, 'sqms_state.json');
 
 const SEED_COUNTER = {
@@ -55,7 +60,8 @@ const memoryState = {
   admins: [],
   tokens: SEED_TOKENS.map((t) => ({ ...t })),
   deletedHistory: SEED_HISTORY.map((h) => ({ ...h })),
-  transitionHistory: []
+  transitionHistory: [],
+  sessions: []
 };
 
 function loadFallbackState() {
@@ -279,10 +285,12 @@ export async function maybeScheduledOpen(nowMs = Date.now()) {
       { new: true }
     ).lean();
     if (!opened) return;
-    const [hasServing, hasWaiting] = await Promise.all([
-      Token.exists({ status: 'serving' }),
-      Token.exists({ status: 'waiting' })
-    ]);
+    const activeStatuses = await Token.find(
+      { status: { $in: ['serving', 'waiting'] } },
+      { status: 1, _id: 0 }
+    ).lean();
+    const hasServing = activeStatuses.some((t) => t.status === 'serving');
+    const hasWaiting = activeStatuses.some((t) => t.status === 'waiting');
     if (!hasServing && hasWaiting) {
       await callNextToken();
     } else {
@@ -466,26 +474,41 @@ if (!process.env.ADMIN_TOKEN_SECRET && !process.env.JWT_SECRET) {
   console.warn('Warning: ADMIN_TOKEN_SECRET / JWT_SECRET not set; using ephemeral runtime secret.');
 }
 const ADMIN_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ADMIN_SHORT_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_SESSIONS_PER_ADMIN = 5;
 
 function sanitizeAdmin(doc) {
   if (!doc) return null;
   const { password, resetCodeHash, resetCodeExpiresAt, __v, ...safe } = doc;
+  const role = safe.role || 'none';
   return {
     ...safe,
+    role,
+    permissions: getRolePermissions(role),
     id: String(safe._id || safe.id || '')
   };
 }
 
-function hashPassword(plain) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(String(plain), salt, 64).toString('hex');
-  return `scrypt$${salt}$${derived}`;
+async function hashPassword(plain) {
+  return argon2.hash(String(plain), {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1
+  });
 }
 
-function verifyPassword(plain, stored) {
+async function verifyPassword(plain, stored) {
   const candidate = String(plain || '');
   const saved = String(stored || '');
   if (!candidate || !saved) return false;
+  if (saved.startsWith('$argon2')) {
+    try {
+      return await argon2.verify(saved, candidate);
+    } catch {
+      return false;
+    }
+  }
   if (saved.startsWith('scrypt$')) {
     const parts = saved.split('$');
     if (parts.length !== 3) return false;
@@ -495,22 +518,63 @@ function verifyPassword(plain, stored) {
     if (derived.length !== expected.length) return false;
     return crypto.timingSafeEqual(derived, expected);
   }
-  // Legacy plaintext fallback (will be upgraded on successful login)
-  const a = Buffer.from(candidate);
-  const b = Buffer.from(saved);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return false;
 }
 
-function createAdminToken(admin) {
+function createAdminToken(admin, sid = '', exp = Date.now() + ADMIN_TOKEN_TTL_MS) {
   const payload = Buffer.from(
     JSON.stringify({
       id: String(admin?._id || admin?.id || ''),
       email: String(admin?.email || '').trim().toLowerCase(),
-      exp: Date.now() + ADMIN_TOKEN_TTL_MS
+      sid,
+      exp
     })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', ADMIN_TOKEN_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
+}
+
+async function issueAdminSession(admin, rememberMe = true) {
+  const nowMs = Date.now();
+  const ttlMs = rememberMe ? ADMIN_TOKEN_TTL_MS : ADMIN_SHORT_TTL_MS;
+  const exp = nowMs + ttlMs;
+  const sid = crypto.randomUUID();
+  const adminId = String(admin?._id || admin?.id || '');
+
+  if (!isDbConnected()) {
+    memoryState.sessions = (memoryState.sessions || []).filter((s) => s.expiresAt > nowMs);
+    const sameAdmin = memoryState.sessions.filter((s) => s.adminId === adminId);
+    if (sameAdmin.length >= MAX_SESSIONS_PER_ADMIN) {
+      const oldestSid = sameAdmin[0].sid;
+      memoryState.sessions = memoryState.sessions.filter((s) => s.sid !== oldestSid);
+    }
+    memoryState.sessions.push({ sid, adminId, expiresAt: exp });
+    saveFallbackState();
+  } else {
+    await Session.deleteMany({ expiresAt: { $lte: new Date(nowMs) } });
+    const existing = await Session.find({ adminId }).sort({ createdAt: 1 }).lean();
+    if (existing.length >= MAX_SESSIONS_PER_ADMIN) {
+      const toRemove = existing.slice(0, existing.length - MAX_SESSIONS_PER_ADMIN + 1).map((s) => s.sid);
+      await Session.deleteMany({ sid: { $in: toRemove } });
+    }
+    await Session.create({ sid, adminId, expiresAt: new Date(exp) });
+  }
+
+  return {
+    token: createAdminToken(admin, sid, exp),
+    maxAgeSec: Math.floor(ttlMs / 1000)
+  };
+}
+
+export async function revokeAdminSession(authToken) {
+  const parsed = parseVerifiedAdminToken(authToken);
+  if (!parsed?.sid) return;
+  if (!isDbConnected()) {
+    memoryState.sessions = (memoryState.sessions || []).filter((s) => s.sid !== parsed.sid);
+    saveFallbackState();
+    return;
+  }
+  await Session.deleteOne({ sid: parsed.sid });
 }
 
 function parseVerifiedAdminToken(token) {
@@ -534,13 +598,24 @@ export async function authenticateAdminToken(authToken) {
   const parsed = parseVerifiedAdminToken(authToken);
   if (!parsed) return null;
   const cleanEmail = String(parsed.email || '').trim().toLowerCase();
+  const nowMs = Date.now();
   if (!isDbConnected()) {
+    if (parsed.sid) {
+      const activeSess = (memoryState.sessions || []).find(
+        (s) => s.sid === parsed.sid && s.expiresAt > nowMs
+      );
+      if (!activeSess) return null;
+    }
     const found = memoryState.admins.find(
       (a) => (parsed.id && String(a._id || a.id) === String(parsed.id)) || a.email === cleanEmail
     );
     return found ? { adminDoc: found, safeAdmin: sanitizeAdmin(found) } : null;
   }
   await ensureSeeded();
+  if (parsed.sid) {
+    const activeSess = await Session.findOne({ sid: parsed.sid, expiresAt: { $gt: new Date(nowMs) } }).lean();
+    if (!activeSess) return null;
+  }
   let adminDoc = null;
   if (parsed.id && mongoose.Types.ObjectId.isValid(parsed.id)) {
     adminDoc = await Admin.findById(parsed.id).lean();
@@ -627,6 +702,46 @@ export async function getPublicSnapshot() {
   return snap;
 }
 
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+
+function clampPageSize(rawLimit, fallback = DEFAULT_PAGE_SIZE) {
+  const n = Number(rawLimit);
+  if (!Number.isFinite(n) || n < 1) return Math.min(MAX_PAGE_SIZE, fallback);
+  return Math.min(MAX_PAGE_SIZE, Math.floor(n));
+}
+
+function encodeCursor(doc) {
+  if (!doc) return '';
+  const ts = doc.createdAt ? new Date(doc.createdAt).toISOString() : '';
+  const oid = String(doc._id || doc.id || '');
+  return ts && oid ? `${ts}|${oid}` : '';
+}
+
+function parseCursor(cursorStr) {
+  const raw = String(cursorStr || '').trim();
+  if (!raw || !raw.includes('|')) return null;
+  const [ts, id] = raw.split('|');
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime()) || !id) return null;
+  return { date, id };
+}
+
+function buildMongoCursorCondition(cursorStr) {
+  const parsed = parseCursor(cursorStr);
+  if (!parsed) return null;
+  if (mongoose.Types.ObjectId.isValid(parsed.id)) {
+    const oid = new mongoose.Types.ObjectId(parsed.id);
+    return {
+      $or: [
+        { createdAt: { $lt: parsed.date } },
+        { createdAt: parsed.date, _id: { $lt: oid } }
+      ]
+    };
+  }
+  return { createdAt: { $lt: parsed.date } };
+}
+
 export async function getFullState(authToken = '', options = {}) {
   const nowMs = Date.now();
   const scope = String(options?.scope || (authToken ? 'admin' : 'full')).toLowerCase();
@@ -639,8 +754,11 @@ export async function getFullState(authToken = '', options = {}) {
   }
   const targetTokenUid = String(options?.tokenUid || '').trim();
   const targetTokenId = String(options?.tokenId || '').trim();
-  const historyLimit = Math.min(200, Math.max(1, Number(options?.historyLimit || 100)));
+  const tokensLimit = clampPageSize(options?.tokensLimit, MAX_PAGE_SIZE);
+  const historyLimit = clampPageSize(options?.historyLimit, DEFAULT_PAGE_SIZE);
   const auth = authToken ? await authenticateAdminToken(authToken) : null;
+  const canReadAdminQueue = Boolean(auth?.safeAdmin && hasPermission(auth.safeAdmin, PERMISSIONS.QUEUE_READ));
+  const canReadHistory = Boolean(auth?.safeAdmin && hasPermission(auth.safeAdmin, PERMISSIONS.HISTORY_READ));
 
   if (!isDbConnected()) {
     const etaMeta = computeEtaStats(memoryState.counter, memoryState.tokens, nowMs);
@@ -664,7 +782,10 @@ export async function getFullState(authToken = '', options = {}) {
               (targetTokenUid && t.tokenUid === targetTokenUid) ||
               (targetTokenId && t.id === targetTokenId)
           )
-        : allEnriched;
+        : allEnriched.slice(-tokensLimit);
+    const histSlice = canReadHistory && (scope === 'admin' || scope === 'full')
+      ? memoryState.deletedHistory.slice(0, historyLimit)
+      : [];
     return {
       dbConnected: false,
       serverTime: nowMs,
@@ -672,15 +793,27 @@ export async function getFullState(authToken = '', options = {}) {
       counter: enrichedCounter,
       etaMeta,
       admin: auth ? auth.safeAdmin : null,
-      tokens: scopedTokens,
-      deletedHistory: auth && (scope === 'admin' || scope === 'full') ? memoryState.deletedHistory.slice(0, historyLimit) : []
+      tokens: (scope === 'admin' && !canReadAdminQueue) ? [] : scopedTokens,
+      deletedHistory: histSlice,
+      tokensPageInfo: {
+        limit: tokensLimit,
+        maxLimit: MAX_PAGE_SIZE,
+        hasMore: allEnriched.length > tokensLimit,
+        nextCursor: ''
+      },
+      historyPageInfo: {
+        limit: historyLimit,
+        maxLimit: MAX_PAGE_SIZE,
+        hasMore: memoryState.deletedHistory.length > historyLimit,
+        nextCursor: ''
+      }
     };
   }
 
   await ensureSeeded();
   const counterPromise = Counter.findOne({ key: 'default' }).lean();
   let tokensPromise;
-  if (scope === 'public') {
+  if (scope === 'public' || (scope === 'admin' && !canReadAdminQueue)) {
     tokensPromise = Token.find({ status: { $in: ['serving', 'waiting'] } }, { id: 1, status: 1, createdAt: 1 }).lean();
   } else if (scope === 'token') {
     const orFilter = [{ status: { $in: ['serving', 'waiting'] } }];
@@ -688,19 +821,27 @@ export async function getFullState(authToken = '', options = {}) {
     if (targetTokenId) orFilter.push({ id: targetTokenId });
     tokensPromise = Token.find({ $or: orFilter }).sort({ createdAt: 1, id: 1 }).lean();
   } else {
-    tokensPromise = Token.find().sort({ createdAt: 1, id: 1 }).lean();
+    tokensPromise = Token.find().sort({ createdAt: -1, _id: -1 }).limit(tokensLimit + 1).lean();
   }
   const historyPromise =
-    auth && (scope === 'admin' || scope === 'full')
-      ? DeletedHistory.find().sort({ createdAt: -1 }).limit(historyLimit).lean()
+    canReadHistory && (scope === 'admin' || scope === 'full')
+      ? DeletedHistory.find().sort({ createdAt: -1, _id: -1 }).limit(historyLimit + 1).lean()
       : Promise.resolve([]);
 
-  const [counter, tokens, deletedHistory] = await Promise.all([
+  const [counter, rawTokens, rawHistory] = await Promise.all([
     counterPromise,
     tokensPromise,
     historyPromise
   ]);
-  const etaMeta = computeEtaStats(counter, tokens, nowMs);
+  const isAdminList = scope === 'admin' || scope === 'full';
+  const hasMoreTokens = isAdminList && canReadAdminQueue && rawTokens.length > tokensLimit;
+  const trimmedTokens = hasMoreTokens ? rawTokens.slice(0, tokensLimit) : rawTokens;
+  const orderedTokens = isAdminList && canReadAdminQueue ? [...trimmedTokens].reverse() : trimmedTokens;
+
+  const hasMoreHistory = rawHistory.length > historyLimit;
+  const deletedHistory = hasMoreHistory ? rawHistory.slice(0, historyLimit) : rawHistory;
+
+  const etaMeta = computeEtaStats(counter, orderedTokens, nowMs);
   const enrichedCounter = counter
     ? {
         ...counter,
@@ -717,8 +858,20 @@ export async function getFullState(authToken = '', options = {}) {
     counter: enrichedCounter,
     etaMeta,
     admin: auth ? auth.safeAdmin : null,
-    tokens: scope === 'public' ? [] : enrichTokensWithEta(tokens, enrichedCounter, etaMeta, nowMs),
-    deletedHistory
+    tokens: scope === 'public' || (scope === 'admin' && !canReadAdminQueue) ? [] : enrichTokensWithEta(orderedTokens, enrichedCounter, etaMeta, nowMs),
+    deletedHistory,
+    tokensPageInfo: {
+      limit: tokensLimit,
+      maxLimit: MAX_PAGE_SIZE,
+      hasMore: hasMoreTokens,
+      nextCursor: hasMoreTokens && trimmedTokens.length > 0 ? encodeCursor(trimmedTokens[trimmedTokens.length - 1]) : ''
+    },
+    historyPageInfo: {
+      limit: historyLimit,
+      maxLimit: MAX_PAGE_SIZE,
+      hasMore: hasMoreHistory,
+      nextCursor: hasMoreHistory && deletedHistory.length > 0 ? encodeCursor(deletedHistory[deletedHistory.length - 1]) : ''
+    }
   };
   if (scope === 'public' && !authToken) {
     cachedPublicState = result;
@@ -727,24 +880,129 @@ export async function getFullState(authToken = '', options = {}) {
   return result;
 }
 
-export async function getDeletedHistoryReport(options = {}) {
-  const limit = Math.min(500, Math.max(1, Number(options?.limit || 250)));
+export async function getPaginatedTokens({ cursor = '', limit = DEFAULT_PAGE_SIZE, status = '', q = '' } = {}) {
+  const safeLimit = clampPageSize(limit, DEFAULT_PAGE_SIZE);
+  const cleanStatus = String(status || '').trim().toLowerCase();
+  const cleanQ = String(q || '').trim();
+  const nowMs = Date.now();
+
   if (!isDbConnected()) {
+    const etaMeta = computeEtaStats(memoryState.counter, memoryState.tokens, nowMs);
+    let list = enrichTokensWithEta([...memoryState.tokens].reverse(), memoryState.counter, etaMeta, nowMs);
+    if (cleanStatus && cleanStatus !== 'all') {
+      list = list.filter((t) => t.status === cleanStatus);
+    }
+    if (cleanQ) {
+      const ql = cleanQ.toLowerCase();
+      list = list.filter(
+        (t) =>
+          String(t.id || '').toLowerCase().includes(ql) ||
+          String(t.name || '').toLowerCase().includes(ql) ||
+          String(t.enrollment || '').toLowerCase().includes(ql)
+      );
+    }
+    const parsed = parseCursor(cursor);
+    if (parsed) {
+      const idx = list.findIndex((t) => String(t._id || t.id) === parsed.id);
+      if (idx >= 0) list = list.slice(idx + 1);
+    }
+    const hasMore = list.length > safeLimit;
+    const items = hasMore ? list.slice(0, safeLimit) : list;
+    return {
+      items,
+      pageInfo: {
+        limit: safeLimit,
+        maxLimit: MAX_PAGE_SIZE,
+        hasMore,
+        nextCursor: hasMore && items.length > 0 ? encodeCursor({ createdAt: items[items.length - 1].generatedAt || nowMs, id: items[items.length - 1].id }) : ''
+      }
+    };
+  }
+
+  await ensureSeeded();
+  const filter = {};
+  if (cleanStatus && cleanStatus !== 'all' && ['waiting', 'serving', 'completed', 'cancelled'].includes(cleanStatus)) {
+    filter.status = cleanStatus;
+  }
+  if (cleanQ) {
+    const escaped = cleanQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = new RegExp(escaped, 'i');
+    filter.$or = [{ id: rx }, { name: rx }, { enrollment: rx }];
+  }
+  const cursorCond = buildMongoCursorCondition(cursor);
+  const finalQuery = cursorCond ? { $and: [filter, cursorCond] } : filter;
+
+  const [counter, activeQueue, docs] = await Promise.all([
+    Counter.findOne({ key: 'default' }).lean(),
+    Token.find({ status: { $in: ['serving', 'waiting'] } }).sort({ createdAt: 1, id: 1 }).lean(),
+    Token.find(finalQuery).sort({ createdAt: -1, _id: -1 }).limit(safeLimit + 1).lean()
+  ]);
+  const hasMore = docs.length > safeLimit;
+  const rawItems = hasMore ? docs.slice(0, safeLimit) : docs;
+  const etaMeta = computeEtaStats(counter, activeQueue, nowMs);
+  const etaById = new Map(
+    enrichTokensWithEta(activeQueue, counter, etaMeta, nowMs).map((t) => [t.id, t.estSeconds])
+  );
+  const items = rawItems.map((t) => ({
+    ...t,
+    estSeconds: etaById.has(t.id) ? etaById.get(t.id) : null
+  }));
+
+  return {
+    items,
+    pageInfo: {
+      limit: safeLimit,
+      maxLimit: MAX_PAGE_SIZE,
+      hasMore,
+      nextCursor: hasMore && rawItems.length > 0 ? encodeCursor(rawItems[rawItems.length - 1]) : ''
+    }
+  };
+}
+
+export async function getDeletedHistoryReport(options = {}) {
+  const limit = clampPageSize(options?.limit, DEFAULT_PAGE_SIZE);
+  const cursor = String(options?.cursor || '').trim();
+  if (!isDbConnected()) {
+    let list = memoryState.deletedHistory;
+    const parsed = parseCursor(cursor);
+    if (parsed) {
+      const idx = list.findIndex((h) => String(h._id || h.id) === parsed.id);
+      if (idx >= 0) list = list.slice(idx + 1);
+    }
+    const hasMore = list.length > limit;
+    const deletedHistory = hasMore ? list.slice(0, limit) : list;
     return {
       collegeName: memoryState.counter.collegeName || 'Enter College Name',
       counter: memoryState.counter,
-      deletedHistory: memoryState.deletedHistory.slice(0, limit)
+      deletedHistory,
+      items: deletedHistory,
+      pageInfo: {
+        limit,
+        maxLimit: MAX_PAGE_SIZE,
+        hasMore,
+        nextCursor: hasMore && deletedHistory.length > 0 ? encodeCursor(deletedHistory[deletedHistory.length - 1]) : ''
+      }
     };
   }
   await ensureSeeded();
-  const [counter, deletedHistory] = await Promise.all([
+  const cursorCond = buildMongoCursorCondition(cursor);
+  const [counter, docs] = await Promise.all([
     Counter.findOne({ key: 'default' }).lean(),
-    DeletedHistory.find().sort({ createdAt: -1 }).limit(limit).lean()
+    DeletedHistory.find(cursorCond || {}).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean()
   ]);
+  const hasMore = docs.length > limit;
+  const deletedHistory = hasMore ? docs.slice(0, limit) : docs;
   return {
     collegeName: counter?.collegeName || 'Enter College Name',
     counter,
-    deletedHistory
+    deletedHistory,
+    items: deletedHistory,
+    pageInfo: {
+      limit,
+      maxLimit: MAX_PAGE_SIZE,
+      hasMore,
+      nextCursor: hasMore && deletedHistory.length > 0 ? encodeCursor(deletedHistory[deletedHistory.length - 1]) : ''
+    }
   };
 }
 
@@ -1094,9 +1352,9 @@ export async function callNextToken({ source = 'manual', expectedEpoch = null } 
       return getFullState();
     }
 
-    const [c, tokens] = await Promise.all([
+    const [c, current] = await Promise.all([
       Counter.findOne({ key: 'default' }).lean(),
-      Token.find().sort({ createdAt: 1, id: 1 })
+      Token.findOne({ status: 'serving' })
     ]);
     if (expectedEpoch !== null && Number(c?.transitionEpoch || 0) !== expectedEpoch) {
       return getFullState();
@@ -1106,7 +1364,6 @@ export async function callNextToken({ source = 'manual', expectedEpoch = null } 
       pausedElapsedMs: c?.pausedElapsedMs || 0,
       transitionEpoch: c?.transitionEpoch || 0
     };
-    const current = tokens.find((t) => t.status === 'serving');
     let completedAtMs = 0;
     if (current) {
       const elapsedMs =
@@ -1132,19 +1389,21 @@ export async function callNextToken({ source = 'manual', expectedEpoch = null } 
       { sort: { createdAt: 1, id: 1 }, new: true }
     ).lean();
     const nextEpoch = Number(c?.transitionEpoch || 0) + 1;
-    await Counter.findOneAndUpdate(
-      { key: 'default' },
-      {
-        servingStartedAt: nowMs,
-        pausedElapsedMs: 0,
-        lastNextActionAt: nowMs,
-        transitionEpoch: nextEpoch,
-        previewDelaySteps: 0,
-        previewTokenId: '',
-        delayAdjustments: []
-      }
-    );
-    const activeTokens = await Token.find({ status: { $in: ['serving', 'waiting'] } }).sort({ createdAt: 1, id: 1 }).lean();
+    const [, activeTokens] = await Promise.all([
+      Counter.findOneAndUpdate(
+        { key: 'default' },
+        {
+          servingStartedAt: nowMs,
+          pausedElapsedMs: 0,
+          lastNextActionAt: nowMs,
+          transitionEpoch: nextEpoch,
+          previewDelaySteps: 0,
+          previewTokenId: '',
+          delayAdjustments: []
+        }
+      ),
+      Token.find({ status: { $in: ['serving', 'waiting'] } }, { id: 1, tokenUid: 1 }).sort({ createdAt: 1, id: 1 }).lean()
+    ]);
     await QueueTransition.create({
       action: source === 'auto' ? 'next_auto' : 'next_manual',
       previousServingTokenId: current?.id || '',
@@ -1455,10 +1714,12 @@ export async function updateCounter(updates) {
     await Token.findOneAndUpdate({ status: 'serving' }, { activeDurationMs: timingPatch.pausedElapsedMs });
   }
   if (existing?.status === 'closed' && updates.status === 'active') {
-    const [hasServing, hasWaiting] = await Promise.all([
-      Token.exists({ status: 'serving' }),
-      Token.exists({ status: 'waiting' })
-    ]);
+    const activeStatuses = await Token.find(
+      { status: { $in: ['serving', 'waiting'] } },
+      { status: 1, _id: 0 }
+    ).lean();
+    const hasServing = activeStatuses.some((t) => t.status === 'serving');
+    const hasWaiting = activeStatuses.some((t) => t.status === 'waiting');
     if (!hasServing && hasWaiting) {
       await callNextToken({ source: 'manual' });
     }
@@ -1466,7 +1727,7 @@ export async function updateCounter(updates) {
   return updated;
 }
 
-export async function adminLogin({ email, password, department, name, isRegister }) {
+export async function adminLogin({ email, password, department, name, isRegister, rememberMe = true }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const cleanName = String(name || '').trim();
   const cleanPwd = String(password || '');
@@ -1482,13 +1743,14 @@ export async function adminLogin({ email, password, department, name, isRegister
       throw Object.assign(new Error('Password must be at least 6 characters.'), { status: 400 });
     }
 
-    const passwordHash = hashPassword(cleanPwd);
+    const passwordHash = await hashPassword(cleanPwd);
 
     if (!isDbConnected()) {
       const exists = memoryState.admins.some((a) => a.email === cleanEmail);
       if (exists) {
         throw Object.assign(new Error('An admin account with this email already exists.'), { status: 409 });
       }
+      const assignedRole = memoryState.admins.length === 0 ? 'Counter Administrator' : 'none';
       const created = {
         _id: crypto.randomUUID(),
         key: crypto.randomUUID(),
@@ -1496,7 +1758,7 @@ export async function adminLogin({ email, password, department, name, isRegister
         email: cleanEmail,
         phone: '',
         department: department ? String(department).trim() : '',
-        role: 'Counter Administrator',
+        role: assignedRole,
         avatar: '',
         password: passwordHash,
         resetCodeHash: '',
@@ -1507,7 +1769,8 @@ export async function adminLogin({ email, password, department, name, isRegister
       if (department) memoryState.counter.department = department;
       saveFallbackState();
       const safeAdmin = sanitizeAdmin(created);
-      return { ...safeAdmin, token: createAdminToken(safeAdmin) };
+      const sess = await issueAdminSession(safeAdmin, rememberMe);
+      return { ...safeAdmin, ...sess };
     }
 
     await ensureSeeded();
@@ -1516,13 +1779,15 @@ export async function adminLogin({ email, password, department, name, isRegister
       throw Object.assign(new Error('An admin account with this email already exists.'), { status: 409 });
     }
 
+    const existingCount = await Admin.countDocuments();
+    const assignedRole = existingCount === 0 ? 'Counter Administrator' : 'none';
     const createdDoc = await Admin.create({
       key: crypto.randomUUID(),
       name: cleanName,
       email: cleanEmail,
       phone: '',
       department: department ? String(department).trim() : '',
-      role: 'Counter Administrator',
+      role: assignedRole,
       avatar: '',
       password: passwordHash
     });
@@ -1530,7 +1795,8 @@ export async function adminLogin({ email, password, department, name, isRegister
       await Counter.findOneAndUpdate({ key: 'default' }, { department: String(department).trim() }, { upsert: true });
     }
     const safeAdmin = sanitizeAdmin(createdDoc.toObject());
-    return { ...safeAdmin, token: createAdminToken(safeAdmin) };
+    const sess = await issueAdminSession(safeAdmin, rememberMe);
+    return { ...safeAdmin, ...sess };
   }
 
   // Sign In: verify email & password strictly against saved database record
@@ -1540,27 +1806,29 @@ export async function adminLogin({ email, password, department, name, isRegister
 
   if (!isDbConnected()) {
     const admin = memoryState.admins.find((a) => a.email === cleanEmail);
-    if (!admin || !verifyPassword(cleanPwd, admin.password)) {
+    if (!admin || !(await verifyPassword(cleanPwd, admin.password))) {
       throw Object.assign(new Error('Invalid email or password'), { status: 401 });
     }
-    if (!String(admin.password).startsWith('scrypt$')) {
-      admin.password = hashPassword(cleanPwd);
+    if (!String(admin.password).startsWith('$argon2id$')) {
+      admin.password = await hashPassword(cleanPwd);
       saveFallbackState();
     }
     const safeAdmin = sanitizeAdmin(admin);
-    return { ...safeAdmin, token: createAdminToken(safeAdmin) };
+    const sess = await issueAdminSession(safeAdmin, rememberMe);
+    return { ...safeAdmin, ...sess };
   }
 
   await ensureSeeded();
   const admin = await Admin.findOne({ email: cleanEmail }).lean();
-  if (!admin || !verifyPassword(cleanPwd, admin.password)) {
+  if (!admin || !(await verifyPassword(cleanPwd, admin.password))) {
     throw Object.assign(new Error('Invalid email or password'), { status: 401 });
   }
-  if (!String(admin.password).startsWith('scrypt$')) {
-    await Admin.findByIdAndUpdate(admin._id, { password: hashPassword(cleanPwd) });
+  if (!String(admin.password).startsWith('$argon2id$')) {
+    await Admin.findByIdAndUpdate(admin._id, { password: await hashPassword(cleanPwd) });
   }
   const safeAdmin = sanitizeAdmin(admin);
-  return { ...safeAdmin, token: createAdminToken(safeAdmin) };
+  const sess = await issueAdminSession(safeAdmin, rememberMe);
+  return { ...safeAdmin, ...sess };
 }
 
 async function loadAdminByEmail(email) {
@@ -1619,7 +1887,7 @@ export async function confirmPasswordReset({ email, code, newPassword }) {
     throw Object.assign(new Error('Incorrect verification code.'), { status: 400 });
   }
 
-  const nextHash = hashPassword(cleanNewPwd);
+  const nextHash = await hashPassword(cleanNewPwd);
   if (!isDbConnected()) {
     existing.password = nextHash;
     existing.resetCodeHash = '';
@@ -1628,7 +1896,8 @@ export async function confirmPasswordReset({ email, code, newPassword }) {
   } else {
     await Admin.findByIdAndUpdate(existing._id, { password: nextHash, resetCodeHash: '', resetCodeExpiresAt: 0 });
   }
-  return { ok: true, token: createAdminToken(existing) };
+  const sess = await issueAdminSession(existing, true);
+  return { ok: true, ...sess };
 }
 
 export async function updateAdminProfile({ admin, counter, authToken, authPassword }) {
@@ -1638,7 +1907,7 @@ export async function updateAdminProfile({ admin, counter, authToken, authPasswo
   }
   const existingAdmin = auth.adminDoc;
 
-  if (authPassword !== undefined && String(authPassword).length > 0 && !verifyPassword(authPassword, existingAdmin.password)) {
+  if (authPassword !== undefined && String(authPassword).length > 0 && !(await verifyPassword(authPassword, existingAdmin.password))) {
     throw Object.assign(new Error('Admin password is incorrect.'), { status: 401 });
   }
 
@@ -1665,17 +1934,27 @@ export async function updateAdminProfile({ admin, counter, authToken, authPasswo
     if (admin.phone !== undefined) adminPatch.phone = String(admin.phone).trim();
     if (admin.department !== undefined) adminPatch.department = String(admin.department).trim();
     if (admin.avatar !== undefined) adminPatch.avatar = String(admin.avatar || '');
+    if (admin.avatarVariants !== undefined) {
+      const av = admin.avatarVariants || {};
+      adminPatch.avatarVariants = {
+        small: String(av.small || ''),
+        medium: String(av.medium || ''),
+        large: String(av.large || '')
+      };
+    } else if (admin.avatar === '') {
+      adminPatch.avatarVariants = { small: '', medium: '', large: '' };
+    }
 
     if (admin.newPassword !== undefined && String(admin.newPassword).length > 0) {
       const curPwd = String(admin.currentPassword || '');
       const nextPwd = String(admin.newPassword || '');
-      if (!verifyPassword(curPwd, existingAdmin.password)) {
+      if (!(await verifyPassword(curPwd, existingAdmin.password))) {
         throw Object.assign(new Error('Current password is incorrect.'), { status: 401 });
       }
       if (nextPwd.length < 6) {
         throw Object.assign(new Error('New password must be at least 6 characters.'), { status: 400 });
       }
-      adminPatch.password = hashPassword(nextPwd);
+      adminPatch.password = await hashPassword(nextPwd);
     }
   }
 

@@ -622,7 +622,8 @@ export default function AdminDashboard() {
   };
   const admin = state?.admin
     ? { ...state.admin, avatar: state.admin.avatar || '' }
-    : { name: 'Administrator', email: '', avatar: '' };
+    : { name: 'Administrator', email: '', avatar: '', role: 'none', permissions: [] };
+  const can = (perm) => Array.isArray(admin?.permissions) && admin.permissions.includes(perm);
   const tokens = state?.tokens || [];
   const deletedHistory = state?.deletedHistory || [];
 
@@ -820,7 +821,14 @@ export default function AdminDashboard() {
 
   const handleResetQueue = async () => {
     setResetConfirmOpen(false);
-    setState(await api.resetQueue());
+    const prevState = state;
+    setState((prev) => (prev ? { ...prev, tokens: [] } : prev));
+    try {
+      setState(await api.resetQueue());
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to reset queue.');
+    }
   };
 
   const handleToggleAutoAdvance = async () => {
@@ -838,14 +846,16 @@ export default function AdminDashboard() {
 
   const handleIssueSubmit = async (e) => {
     e.preventDefault();
-    await api.createToken({
+    const prevState = state;
+    const payload = {
       name: issueForm.name.trim(),
       enrollment: issueForm.enrollment.trim().toUpperCase(),
       mobile: issueForm.mobile.trim(),
       dept: issueForm.dept,
       year: issueForm.year,
       purpose: issueForm.purpose
-    });
+    };
+    const tempId = `PENDING-${Date.now()}`;
     setIssueOpen(false);
     setIssueForm({
       name: '',
@@ -855,13 +865,45 @@ export default function AdminDashboard() {
       year: 'First Year',
       purpose: 'Semester Tuition Fee'
     });
-    await loadState();
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            tokens: [
+              ...(prev.tokens || []),
+              {
+                ...payload,
+                id: tempId,
+                status: 'waiting',
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              }
+            ]
+          }
+        : prev
+    );
+    try {
+      const created = await api.createToken(payload);
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              tokens: (prev.tokens || []).map((t) => (t.id === tempId ? created : t))
+            }
+          : prev
+      );
+      await loadState();
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to issue token.');
+    }
   };
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editTok) return;
-    await api.updateToken(editTok.id, {
+    const prevState = state;
+    const targetId = editTok.id;
+    const patch = {
       name: editTok.name.trim(),
       enrollment: editTok.enrollment.trim().toUpperCase(),
       mobile: editTok.mobile.trim(),
@@ -869,16 +911,96 @@ export default function AdminDashboard() {
       year: editTok.year,
       purpose: editTok.purpose,
       status: editTok.status
-    });
+    };
     setEditTok(null);
-    await loadState();
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            tokens: (prev.tokens || []).map((t) => (t.id === targetId ? { ...t, ...patch } : t))
+          }
+        : prev
+    );
+    try {
+      const updated = await api.updateToken(targetId, patch);
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              tokens: (prev.tokens || []).map((t) => (t.id === targetId ? { ...t, ...updated } : t))
+            }
+          : prev
+      );
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to update token.');
+    }
   };
 
   const handleConfirmDelete = async () => {
     if (!deleteTok) return;
-    await api.deleteToken(deleteTok.id);
+    const prevState = state;
+    const targetId = deleteTok.id;
     setDeleteTok(null);
-    await loadState();
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            tokens: (prev.tokens || []).filter((t) => t.id !== targetId)
+          }
+        : prev
+    );
+    try {
+      await api.deleteToken(targetId);
+      await loadState();
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to delete token.');
+    }
+  };
+
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const handleLoadMoreTokens = async () => {
+    const nextCursor = state?.tokensPageInfo?.nextCursor;
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await api.getTokens({ cursor: nextCursor, limit: 50 });
+      const older = Array.isArray(res?.items) ? [...res.items].reverse() : [];
+      setState((prev) => {
+        if (!prev) return prev;
+        const existingIds = new Set((prev.tokens || []).map((t) => t.id));
+        const merged = [...older.filter((t) => !existingIds.has(t.id)), ...(prev.tokens || [])];
+        return { ...prev, tokens: merged, tokensPageInfo: res.pageInfo };
+      });
+    } catch (err) {
+      showToast('error', err?.message || 'Unable to load older tokens.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const handleLoadMoreHistory = async () => {
+    const nextCursor = state?.historyPageInfo?.nextCursor;
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await api.getDeletedHistory({ cursor: nextCursor, limit: 50 });
+      const older = Array.isArray(res?.items) ? res.items : [];
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          deletedHistory: [...(prev.deletedHistory || []), ...older],
+          historyPageInfo: res.pageInfo
+        };
+      });
+    } catch (err) {
+      showToast('error', err?.message || 'Unable to load more deleted history.');
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   const showToast = (type, message) => {
@@ -1222,7 +1344,21 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        {activeSection === 'qr' ? (
+        {state?.admin && !can('queue:read') ? (
+          <section className="flex-1 flex items-center justify-center p-6">
+            <div className="max-w-md w-full rounded-[14px] bg-white dark:bg-[#111827] border border-rose-200 dark:border-rose-500/30 p-6 text-center flex flex-col items-center gap-3 shadow-sm">
+              <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                <span className="material-symbols-outlined text-[26px]">lock</span>
+              </div>
+              <h2 className="font-headline text-[18px] font-bold text-navy dark:text-slate-100">
+                Access Denied
+              </h2>
+              <p className="font-body text-[13.5px] text-slate-600 dark:text-slate-400">
+                Your account role (<code className="font-mono font-semibold">{admin.role || 'none'}</code>) defaults to no access. Ask a Counter Administrator to assign a role before managing the queue.
+              </p>
+            </div>
+          </section>
+        ) : activeSection === 'qr' ? (
           <Suspense
             fallback={
               <div className="flex-1 flex items-center justify-center text-slate-500 font-body text-sm">
@@ -1606,6 +1742,30 @@ export default function AdminDashboard() {
                 )}
               </tbody>
             </table>
+            {filter === 'deleted_history' && state?.historyPageInfo?.hasMore && (
+              <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={handleLoadMoreHistory}
+                  className="px-3.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {loadingMore ? 'Loading...' : 'Load More History'}
+                </button>
+              </div>
+            )}
+            {filter !== 'deleted_history' && state?.tokensPageInfo?.hasMore && (
+              <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={handleLoadMoreTokens}
+                  className="px-3.5 py-1.5 rounded-[8px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
+                >
+                  {loadingMore ? 'Loading...' : 'Load Older Tokens'}
+                </button>
+              </div>
+            )}
           </div>
           </div>
           </section>
@@ -2241,9 +2401,9 @@ export default function AdminDashboard() {
       <LogoutConfirmModal
         open={logoutConfirmOpen}
         onCancel={() => setLogoutConfirmOpen(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           setLogoutConfirmOpen(false);
-          clearAdminToken();
+          await api.adminLogout();
           navigate('/admin/login');
         }}
       />

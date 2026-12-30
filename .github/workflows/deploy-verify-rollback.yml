@@ -1,0 +1,44 @@
+name: Test, Post-Deploy Health Check & Auto Rollback
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pre-deploy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install server & client dependencies
+        run: npm run install:all
+      - name: Run integration tests
+        run: npm test
+      - name: Build frontend bundle
+        run: npm --prefix client run build
+
+  post-deploy-verify:
+    needs: pre-deploy-tests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for Render & Vercel rollout to settle
+        run: sleep 45
+      - name: Run post-deploy health checks & auto-rollback on error spike
+        env:
+          RENDER_HEALTH_URL: ${{ secrets.RENDER_HEALTH_URL }}
+          VERCEL_URL: ${{ secrets.VERCEL_URL }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          HEALTH_CHECK_ATTEMPTS: 6
+          HEALTH_CHECK_INTERVAL_MS: 10000
+          MAX_ERROR_RATE_PERCENT: 10
+        run: node server/scripts/post-deploy-healthcheck.mjs
