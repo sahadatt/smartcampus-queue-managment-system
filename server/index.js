@@ -22,13 +22,19 @@ app.set('trust proxy', 1);
 const PORT = process.env.PORT !== undefined ? Number(process.env.PORT) : 5000;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/smartcampus_sqms';
 
-const allowedOrigins = process.env.CLIENT_ORIGIN
-  ? process.env.CLIENT_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean)
-  : '*';
+const configuredOrigins = process.env.CLIENT_ORIGIN
+  ? process.env.CLIENT_ORIGIN.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)
+  : [];
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      if (configuredOrigins.length === 0 || configuredOrigins.includes(origin.replace(/\/+$/, ''))) {
+        return cb(null, true);
+      }
+      return cb(new Error('CORS origin not allowed'), false);
+    },
     credentials: true,
     exposedHeaders: ['RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After', 'X-Request-Id']
   })
