@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0" />
+  <title>SmartCampus Queue Management System — 60s Product Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    :root {
+      --navy: #0F295C;
+      --royal: #1D4ED8;
+      --surface: #F4F7FB;
+      --card: #FFFFFF;
+      --ink: #0B1C30;
+      --ink-muted: #434655;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--surface);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display { font-family: 'Manrope', 'Inter', system-ui, sans-serif; }
+
+    [data-composition-id="root"] {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .clip {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+
+    .mobile-stage {
+      background: radial-gradient(circle at 30% 25%, #EFF4FF 0%, #E5EEFF 100%);
+      display: grid;
+      grid-template-columns: 620px 1fr;
+      align-items: center;
+      padding: 48px 110px;
+      gap: 72px;
+      z-index: 1;
+    }
+
+    .phone-bezel {
+      width: 454px;
+      height: 924px;
+      margin: 0 auto;
+      padding: 12px;
+      border-radius: 44px;
+      background: #0F172A;
+      box-shadow: 0 32px 72px -16px rgba(15, 41, 92, 0.35);
+    }
+
+    .mobile-video {
+      position: absolute;
+      left: 205px;
+      top: 90px;
+      width: 430px;
+      height: 900px;
+      border-radius: 34px;
+      object-fit: cover;
+      z-index: 10;
+    }
+
+    .desktop-video {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      object-fit: cover;
+      z-index: 10;
+    }
+
+    .info-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      max-width: 960px;
+    }
+
+    .kicker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      padding: 10px 20px;
+      border-radius: 9999px;
+      background: #DBEAFE;
+      color: #1E3A8A;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .info-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(196, 197, 215, 0.75);
+      border-radius: 22px;
+      padding: 28px 32px;
+      box-shadow: 0 14px 34px -10px rgba(15, 41, 92, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .step-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lower-third {
+      position: absolute;
+      left: 64px;
+      bottom: 52px;
+      background: rgba(15, 41, 92, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 24px 36px;
+      color: #FFFFFF;
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <div data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="60">
+
+    <!-- Voiceover Tracks (Kokoro af_heart) -->
+    <audio id="vo-1" data-start="0.05" data-duration="4.85" data-track-index="3" data-volume="1.0" src="assets/vo-1.wav"></audio>
+    <audio id="vo-2" data-start="5.20" data-duration="10.37" data-track-index="4" data-volume="1.0" src="assets/vo-2.wav"></audio>
+    <audio id="vo-3" data-start="17.20" data-duration="13.27" data-track-index="5" data-volume="1.0" src="assets/vo-3.wav"></audio>
+    <audio id="vo-4" data-start="31.20" data-duration="5.87" data-track-index="6" data-volume="1.0" src="assets/vo-4.wav"></audio>
+    <audio id="vo-5" data-start="38.20" data-duration="16.29" data-track-index="7" data-volume="1.0" src="assets/vo-5.wav"></audio>
+    <audio id="vo-6" data-start="55.05" data-duration="4.90" data-track-index="8" data-volume="1.0" src="assets/vo-6.wav"></audio>
+
+    <!-- Subtle Instrumental Background Music -->
+    <audio id="bg-music" data-start="0" data-duration="60" data-track-index="10" data-volume="0.12" data-fade-in="0.8" data-fade-out="1.5" src="assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3"></audio>
+
+    <!-- Top-Level Real UI Screen Recordings -->
+    <video id="vid-1" class="mobile-video" muted data-has-audio="false" data-start="0" data-duration="5" data-media-start="0" src="assets/video/student-flow.mp4"></video>
+    <video id="vid-2" class="mobile-video" muted data-has-audio="false" data-start="5" data-duration="12" data-media-start="5.0" src="assets/video/student-flow.mp4"></video>
+    <video id="vid-3" class="mobile-video" muted data-has-audio="false" data-start="17" data-duration="14" data-media-start="13.0" src="assets/video/student-flow.mp4"></video>
+    <video id="vid-4" class="desktop-video" muted data-has-audio="false" data-start="31" data-duration="7" data-media-start="0" src="assets/video/admin-flow.mp4"></video>
+    <video id="vid-5" class="desktop-video" muted data-has-audio="false" data-start="38" data-duration="17" data-media-start="7.0" src="assets/video/admin-flow.mp4"></video>
+    <video id="vid-6" class="desktop-video" muted data-has-audio="false" data-start="55" data-duration="5" data-media-start="23.0" src="assets/video/admin-flow.mp4"></video>
+
+    <!-- SCENE 1: INTRODUCTION (00:00 - 00:05) -->
+    <section id="scene-1" class="clip mobile-stage" data-start="0" data-duration="5">
+      <div class="phone-bezel"></div>
+      <div class="info-panel">
+        <div class="kicker-pill">SmartCampus SQMS</div>
+        <h1 id="s1-title" class="font-display" style="font-size: 64px; font-weight: 800; color: #0F295C; line-height: 1.08;">
+          SmartCampus Queue Management System
+        </h1>
+        <p id="s1-sub" style="font-size: 30px; color: #434655; line-height: 1.4;">
+          A digital queue experience for campus service counters.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCENE 2: STUDENT JOINS THE QUEUE (00:05 - 00:17) -->
+    <section id="scene-2" class="clip mobile-stage" data-start="5" data-duration="12" style="opacity: 0;">
+      <div class="phone-bezel"></div>
+      <div class="info-panel">
+        <div class="kicker-pill">StudentJoinQueue &bull; /join</div>
+        <h2 class="font-display" style="font-size: 54px; font-weight: 800; color: #0F295C; line-height: 1.12;">
+          Join Fees Queue from Your Phone
+        </h2>
+        <div class="info-card">
+          <div class="step-row"><span class="step-num">1</span><span>Enter Student Name, Enrollment &amp; Mobile</span></div>
+          <div class="step-row"><span class="step-num">2</span><span>Select Department, Year &amp; Purpose of Visit</span></div>
+          <div class="step-row"><span class="step-num">3</span><span>Click <strong>Get Token</strong> for an instant digital pass</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 3: LIVE DIGITAL TOKEN EXPERIENCE (00:17 - 00:31) -->
+    <section id="scene-3" class="clip mobile-stage" data-start="17" data-duration="14" style="opacity: 0;">
+      <div class="phone-bezel"></div>
+      <div class="info-panel">
+        <div class="kicker-pill">StudentDigitalToken &bull; /token</div>
+        <h2 class="font-display" style="font-size: 54px; font-weight: 800; color: #0F295C; line-height: 1.12;">
+          Live Digital Token &amp; Countdown
+        </h2>
+        <div class="info-card">
+          <div class="step-row"><span class="step-num">1</span><span>Displays token number, Ahead count &amp; Est. Wait</span></div>
+          <div class="step-row"><span class="step-num">2</span><span>1-second countdown synced to server time</span></div>
+          <div class="step-row"><span class="step-num">3</span><span>Real-time Socket.IO <strong>queue:updated</strong> sync</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 6 OVERLAY: CLOSING (00:55 - 01:00) -->
+    <section id="scene-6" class="clip" data-start="55" data-duration="5" style="pointer-events: none; z-index: 20;">
+      <div id="s6-overlay" class="lower-third">
+        <div class="font-display" style="font-size: 34px; font-weight: 800;">SmartCampus Queue Management System</div>
+        <div style="font-size: 28px; color: #DCE9FF; margin-top: 4px; font-weight: 600;">Smarter Queues. Better Campus Experience.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.from("#s1-title", { y: 20, opacity: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+    tl.from("#s1-sub", { y: 16, opacity: 0, duration: 0.40, ease: "power2.out" }, 0.45);
+    tl.to("#scene-1", { opacity: 0, duration: 0.25, ease: "power2.inOut" }, 4.75);
+    tl.to("#scene-2", { opacity: 1, duration: 0.25, ease: "power2.inOut" }, 5.00);
+
+    tl.to("#scene-2", { opacity: 0, duration: 0.25, ease: "power2.inOut" }, 16.75);
+    tl.to("#scene-3", { opacity: 1, duration: 0.25, ease: "power2.inOut" }, 17.00);
+
+    tl.to("#scene-3", { opacity: 0, duration: 0.25, ease: "power2.inOut" }, 30.75);
+
+    tl.from("#s6-overlay", { y: 20, opacity: 0, duration: 0.45, ease: "power3.out" }, 55.15);
+
+    window.__timelines = window.__timelines || {};
+    window.__timelines["root"] = tl;
+  </script>
+</body>
+</html>

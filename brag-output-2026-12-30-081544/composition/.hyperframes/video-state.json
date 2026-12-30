@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "historyId": "9dd019da-8d71-4f5d-86b6-2705493fffe7",
+  "currentRevision": "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb",
+  "pendingChanges": false,
+  "files": {
+    "assets/video/student-flow.mp4": {
+      "hash": "afd2de12c30150a37e13b4b92ab45e2816d72786d0b994e6888d17f8cc56b06d",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\af\\afd2de12c30150a37e13b4b92ab45e2816d72786d0b994e6888d17f8cc56b06d"
+    },
+    "assets/vo-1.wav": {
+      "hash": "080c59ee9c9ca5ab9a9429e407354bafd4dec93cf3555b0456c978d6222dba2a",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\08\\080c59ee9c9ca5ab9a9429e407354bafd4dec93cf3555b0456c978d6222dba2a"
+    },
+    "assets/vo-2.wav": {
+      "hash": "f17a4c9dac92ba88f126f61fc411ebf37dd9bac1946445eaef06467b4b685f39",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\f1\\f17a4c9dac92ba88f126f61fc411ebf37dd9bac1946445eaef06467b4b685f39"
+    },
+    "assets/vo-3.wav": {
+      "hash": "ddb815f941e7d44efb93768a1407083f78011e37f1826089ce8a78c9a63b006d",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\dd\\ddb815f941e7d44efb93768a1407083f78011e37f1826089ce8a78c9a63b006d"
+    },
+    "assets/vo-4.wav": {
+      "hash": "58f9904f126287e0afea906831914cd05758fefe44a71627426d3b65e8082d7e",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\58\\58f9904f126287e0afea906831914cd05758fefe44a71627426d3b65e8082d7e"
+    },
+    "assets/vo-5.wav": {
+      "hash": "2189703ee3b4bc8abe82950cdc9c4f080a9b15e6c6ec27f37f3cab6ce3cebfde",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\21\\2189703ee3b4bc8abe82950cdc9c4f080a9b15e6c6ec27f37f3cab6ce3cebfde"
+    },
+    "assets/vo-6.wav": {
+      "hash": "bb010a96a0ca968458560c06a72ab9ddf2b1ae7fd96e22279d94a7c7c54714e7",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\bb\\bb010a96a0ca968458560c06a72ab9ddf2b1ae7fd96e22279d94a7c7c54714e7"
+    },
+    "index.html": {
+      "hash": "fd91a9e2ed14a5aea0c3206ead6fda976f273e4943cf91b0437876c98d527b3d",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\fd\\fd91a9e2ed14a5aea0c3206ead6fda976f273e4943cf91b0437876c98d527b3d"
+    },
+    "assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3": {
+      "hash": "aa56ab1cdcbef6b05566c6a7c114323078580ccf6a740a9e6c6b6c4b40b4389f",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\aa\\aa56ab1cdcbef6b05566c6a7c114323078580ccf6a740a9e6c6b6c4b40b4389f"
+    },
+    "assets/video/admin-flow.mp4": {
+      "hash": "9d34c220e370fcbbd3c90104a5fba7bdfb2f282df58b2bf8760b0e870a58af6c",
+      "content": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\9d\\9d34c220e370fcbbd3c90104a5fba7bdfb2f282df58b2bf8760b0e870a58af6c"
+    }
+  },
+  "revisions": {
+    "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798599228641,
+      "endedAt": 1798599228644,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\1c\\1c487e8e53576f2880507660f43ae1c555856f62f7f7f18f11f90c8c0a93cb73",
+          "after": "C:\\Users\\ansar\\.cache\\hyperframes\\history\\9dd019da-8d71-4f5d-86b6-2705493fffe7\\blobs\\fd\\fd91a9e2ed14a5aea0c3206ead6fda976f273e4943cf91b0437876c98d527b3d"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb",
+      "id": "fdb5a608-85ae-4dd1-bdc5-aaa2bdcee0c9"
+    },
+    "revisions": {
+      "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb": [
+        {
+          "id": "fdb5a608-85ae-4dd1-bdc5-aaa2bdcee0c9",
+          "scope": "project",
+          "report": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\.hyperframes\\artifacts\\checks\\fdb5a608-85ae-4dd1-bdc5-aaa2bdcee0c9.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798599247360,
+          "contentHash": "a61158960d92c9c35e8790c5d160a9602eb34009d2d9d162c73d23c97b48694c",
+          "revision": "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb",
+          "inputFingerprint": "fcb95429443ccaf213eee286d172ae1ddd96239766b376cbb74730ae8552cf2d",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "9c61c518-12a3-4295-95cc-adf153fb5792",
+        "scope": "project",
+        "report": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\.hyperframes\\artifacts\\checks\\9c61c518-12a3-4295-95cc-adf153fb5792.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "faces": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1798599208039,
+        "contentHash": "f38052040aab333fa35a50a3093d346cc327fa73aa0bbb1d89803b52a01de4fc",
+        "revision": null,
+        "inputFingerprint": "c572756be157270bcaccb32c739d0af60993e5d4e8877891f7ab32da503f1d8a",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "93d53bc0-6e8c-4230-b9ff-364035907b62",
+      "completedAt": 1798599444461,
+      "output": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\brag.mp4",
+      "status": "completed",
+      "revision": "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb"
+    },
+    "retainedRevisions": [
+      "8b5de7ce-f4e5-4f0c-9f58-6c4ae06f14eb"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}

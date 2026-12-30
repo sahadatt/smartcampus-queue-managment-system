@@ -1,0 +1,1 @@
+SmartCampus Queue Management System is live. Scan the counter QR code, grab a live digital token from your phone, and get called to the fees counter in real time over Socket.IO.

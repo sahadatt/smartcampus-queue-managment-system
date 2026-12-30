@@ -1,0 +1,312 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 4,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-1\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-1",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-1\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-2\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-2",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-2\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-3\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-3",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-3\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-6\"> is a timeline element that contains nested <div id=\"s6-overlay\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-6",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output-2026-12-30-081544\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-6\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 60,
+    "samples": [
+      3.333,
+      10,
+      16.667,
+      23.333,
+      30,
+      36.667,
+      43.333,
+      50,
+      56.667,
+      59.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 6,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      3.333,
+      16.667,
+      30,
+      43.333,
+      56.667
+    ],
+    "checked": 23,
+    "passed": 23
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 18 px (e.g. \"SmartCampus SQMS\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "SmartCampus SQMS",
+        "selector": "#scene-1 > div:nth-of-type(2) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 822,
+          "y": 415.39,
+          "width": 220.8,
+          "height": 21
+        },
+        "time": 0,
+        "times": [
+          0,
+          5.25,
+          17.25
+        ],
+        "fontPx": 18,
+        "floorPx": 28,
+        "seconds": 5,
+        "elements": [
+          {
+            "selector": "#scene-1 > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "SmartCampus SQMS",
+            "fontPx": 18,
+            "time": 0,
+            "seconds": 5,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "StudentJoinQueue • /join",
+            "fontPx": 18,
+            "time": 5.25,
+            "seconds": 11.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "StudentDigitalToken • /token",
+            "fontPx": 18,
+            "time": 17.25,
+            "seconds": 13.75,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 6 text elements stay under it for 0.5 s or more, all at about 20 px (e.g. \"1\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "1",
+        "selector": "#scene-2 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 849.69,
+          "y": 550.73,
+          "width": 8.62,
+          "height": 24
+        },
+        "time": 5.25,
+        "times": [
+          5.25,
+          5.25,
+          5.25,
+          17.25,
+          17.25,
+          17.25
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 11.75,
+        "elements": [
+          {
+            "selector": "#scene-2 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 20,
+            "time": 5.25,
+            "seconds": 11.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "2",
+            "fontPx": 20,
+            "time": 5.25,
+            "seconds": 11.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-2 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "3",
+            "fontPx": 20,
+            "time": 5.25,
+            "seconds": 11.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 20,
+            "time": 17.25,
+            "seconds": 13.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "2",
+            "fontPx": 20,
+            "time": 17.25,
+            "seconds": 13.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "3",
+            "fontPx": 20,
+            "time": 17.25,
+            "seconds": 13.75,
+            "sourceFile": "index.html"
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 480
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

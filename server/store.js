@@ -458,7 +458,13 @@ export async function maybeAutoAdvance() {
   }
 }
 
-const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || 'smartcampus_sqms_admin_secret_2026';
+const ADMIN_TOKEN_SECRET =
+  process.env.ADMIN_TOKEN_SECRET ||
+  process.env.JWT_SECRET ||
+  crypto.randomBytes(32).toString('hex');
+if (!process.env.ADMIN_TOKEN_SECRET && !process.env.JWT_SECRET) {
+  console.warn('Warning: ADMIN_TOKEN_SECRET / JWT_SECRET not set; using ephemeral runtime secret.');
+}
 const ADMIN_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function sanitizeAdmin(doc) {

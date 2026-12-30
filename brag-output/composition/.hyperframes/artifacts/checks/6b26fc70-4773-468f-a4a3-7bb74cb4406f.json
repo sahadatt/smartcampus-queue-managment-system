@@ -1,0 +1,2485 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 10,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "gsap_tween_exceeds_duration",
+        "severity": "warning",
+        "message": "GSAP to on \"#scene-1\" runs from 2.35s to 2.7s, past its enclosing clip's window (0s to 2.5s), so it is still animating when the beat ends.",
+        "selector": "#scene-1",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Finish the tween at or before 2.5s, or extend the enclosing clip's data-duration to cover 2.7s."
+      },
+      {
+        "code": "gsap_tween_exceeds_duration",
+        "severity": "warning",
+        "message": "GSAP to on \"#scene-2\" runs from 5.85s to 6.2s, past its enclosing clip's window (2.5s to 6s), so it is still animating when the beat ends.",
+        "selector": "#scene-2",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Finish the tween at or before 6s, or extend the enclosing clip's data-duration to cover 6.2s."
+      },
+      {
+        "code": "gsap_tween_exceeds_duration",
+        "severity": "warning",
+        "message": "GSAP to on \"#scene-3\" runs from 10.85s to 11.2s, past its enclosing clip's window (6s to 11s), so it is still animating when the beat ends.",
+        "selector": "#scene-3",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Finish the tween at or before 11s, or extend the enclosing clip's data-duration to cover 11.2s."
+      },
+      {
+        "code": "gsap_tween_exceeds_duration",
+        "severity": "warning",
+        "message": "GSAP to on \"#scene-4\" runs from 16.35s to 16.7s, past its enclosing clip's window (11s to 16.5s), so it is still animating when the beat ends.",
+        "selector": "#scene-4",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Finish the tween at or before 16.5s, or extend the enclosing clip's data-duration to cover 16.7s."
+      },
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 381 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split coherent scenes or layers into separate .html files under compositions/, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-1\"> is a timeline element that contains nested <div id=\"s1-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-1",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-1\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-2\"> is a timeline element that contains nested <header>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-2",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-2\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-3\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-3",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-3\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-4\"> is a timeline element that contains nested <div>. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-4",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-4\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<section id=\"scene-5\"> is a timeline element that contains nested <div id=\"s5-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-5",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\ansar\\Desktop\\Smartcampus - queue management system\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <section id=\"scene-5\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-hook\" is 0.19s but its slot (data-duration) is 0.80s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-card-1\" is 0.11s but its slot (data-duration) is 0.60s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-card-2\" is 0.11s but its slot (data-duration) is 0.60s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-join-click\" is 0.01s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-token-pop\" is 0.11s but its slot (data-duration) is 0.60s — the slot is shortened to the media length when rendered. Set data-duration to ~0.11s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-next-click\" is 0.01s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-outro\" is 0.19s but its slot (data-duration) is 0.90s — the slot is shortened to the media length when rendered. Set data-duration to ~0.19s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "root",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-start": "0",
+          "data-duration": "20"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 19,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 8.625,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1032,
+          "top": 526.5,
+          "right": 1157.05,
+          "bottom": 542.5,
+          "width": 125.05,
+          "height": 16
+        },
+        "containerSelector": "#s3-created > div:nth-of-type(2)",
+        "text": "ENROLLMENT NO.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 526.5,
+          "width": 125.05,
+          "height": 16
+        },
+        "firstSeen": 8.625,
+        "lastSeen": 8.75,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          8.625,
+          8.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 8.625,
+        "selector": "div.form-value.tabular-nums",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1032,
+          "top": 546.5,
+          "right": 1151.75,
+          "bottom": 570.5,
+          "width": 119.75,
+          "height": 24
+        },
+        "containerSelector": "#s3-created > div:nth-of-type(2)",
+        "text": "EN24CS042",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 546.5,
+          "width": 119.75,
+          "height": 24
+        },
+        "firstSeen": 8.625,
+        "lastSeen": 8.75,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          8.625,
+          8.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 8.625,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1282,
+          "top": 526.5,
+          "right": 1377.95,
+          "bottom": 542.5,
+          "width": 95.95,
+          "height": 16
+        },
+        "containerSelector": "#s3-created > div:nth-of-type(2)",
+        "text": "DEPARTMENT",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1282,
+          "y": 526.5,
+          "width": 95.95,
+          "height": 16
+        },
+        "firstSeen": 8.625,
+        "lastSeen": 8.75,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          8.625,
+          8.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 8.625,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1282,
+          "top": 546.5,
+          "right": 1460.75,
+          "bottom": 570.5,
+          "width": 178.75,
+          "height": 24
+        },
+        "containerSelector": "#s3-created > div:nth-of-type(2)",
+        "text": "Computer Science",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1282,
+          "y": 546.5,
+          "width": 178.75,
+          "height": 24
+        },
+        "firstSeen": 8.625,
+        "lastSeen": 8.75,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          8.625,
+          8.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 8.625,
+        "selector": "#s3-phone > div:nth-of-type(4) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1032,
+          "top": 614.5,
+          "right": 1161.41,
+          "bottom": 630.5,
+          "width": 129.41,
+          "height": 16
+        },
+        "containerSelector": "#s3-created > div:nth-of-type(3)",
+        "text": "PURPOSE OF VISIT",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 614.5,
+          "width": 129.41,
+          "height": 16
+        },
+        "firstSeen": 8.625,
+        "lastSeen": 8.75,
+        "occurrences": 2,
+        "heldMs": 125,
+        "times": [
+          8.625,
+          8.75
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 13.375,
+        "selector": "#s4-pass-blue > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1554.09,
+          "top": 394.15,
+          "right": 1681.84,
+          "bottom": 410.49,
+          "width": 127.75,
+          "height": 16.34
+        },
+        "containerSelector": "#s4-pass-green > div:nth-of-type(1) > span:nth-of-type(2)",
+        "text": "Now Serving: F-013",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1554.09,
+          "y": 394.15,
+          "width": 127.75,
+          "height": 16.34
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 13.625,
+        "occurrences": 3,
+        "heldMs": 250,
+        "times": [
+          13.375,
+          13.5,
+          13.625
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "warning",
+        "time": 13.375,
+        "selector": "#s4-pass-blue > div:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1238.69,
+          "top": 427.85,
+          "right": 1499.29,
+          "bottom": 474.82,
+          "width": 260.6,
+          "height": 46.97
+        },
+        "containerSelector": "div.font-display > span:nth-of-type(1)",
+        "text": "Token in Queue",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1238.69,
+          "y": 427.85,
+          "width": 260.6,
+          "height": 46.97
+        },
+        "firstSeen": 13.375,
+        "lastSeen": 13.625,
+        "occurrences": 3,
+        "heldMs": 250,
+        "times": [
+          13.375,
+          13.5,
+          13.625
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 1.111,
+        "selector": "#s1-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 351.72,
+          "top": -68.28,
+          "right": 1568.28,
+          "bottom": 1148.28,
+          "width": 1216.56,
+          "height": 1216.56
+        },
+        "containerSelector": "#scene-1",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 68.28,
+          "bottom": 68.28
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 351.72,
+          "y": -68.28,
+          "width": 1216.56,
+          "height": 1216.56
+        },
+        "firstSeen": 1.111,
+        "lastSeen": 1.111,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          1.111
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 7.778,
+        "selector": "#s3-cursor",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 1403.28,
+          "top": 846.36,
+          "right": 1439.28,
+          "bottom": 882.36,
+          "width": 36,
+          "height": 36
+        },
+        "containerSelector": "#s3-phone",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 976,
+          "top": 330.5,
+          "right": 1536,
+          "bottom": 790.5,
+          "width": 560,
+          "height": 460
+        },
+        "overflow": {
+          "bottom": 91.86
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1403.28,
+          "y": 846.36,
+          "width": 36,
+          "height": 36
+        },
+        "firstSeen": 7.778,
+        "lastSeen": 10,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          7.778,
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1013,
+          "top": 367.5,
+          "right": 1220.91,
+          "bottom": 403.5,
+          "width": 207.91,
+          "height": 36
+        },
+        "containerSelector": "#s3-created",
+        "text": "Join Fees Queue",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1013,
+          "y": 367.5,
+          "width": 207.91,
+          "height": 36
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1454.67,
+          "top": 377,
+          "right": 1485,
+          "bottom": 394,
+          "width": 30.33,
+          "height": 17
+        },
+        "containerSelector": "#s3-created",
+        "text": "/join",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1454.67,
+          "y": 377,
+          "width": 30.33,
+          "height": 17
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(2) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 438.5,
+          "right": 1144.5,
+          "bottom": 454.5,
+          "width": 112.5,
+          "height": 16
+        },
+        "containerSelector": "#s3-created",
+        "text": "Student Name",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 438.5,
+          "width": 112.5,
+          "height": 16
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 458.5,
+          "right": 1154.89,
+          "bottom": 482.5,
+          "width": 122.89,
+          "height": 24
+        },
+        "containerSelector": "#s3-created",
+        "text": "Aarav Mehta",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 458.5,
+          "width": 122.89,
+          "height": 24
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 526.5,
+          "right": 1157.05,
+          "bottom": 542.5,
+          "width": 125.05,
+          "height": 16
+        },
+        "containerSelector": "#s3-created",
+        "text": "Enrollment No.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 526.5,
+          "width": 125.05,
+          "height": 16
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "div.form-value.tabular-nums",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 546.5,
+          "right": 1151.75,
+          "bottom": 570.5,
+          "width": 119.75,
+          "height": 24
+        },
+        "containerSelector": "#s3-created",
+        "text": "EN24CS042",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 546.5,
+          "width": 119.75,
+          "height": 24
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1282,
+          "top": 526.5,
+          "right": 1377.95,
+          "bottom": 542.5,
+          "width": 95.95,
+          "height": 16
+        },
+        "containerSelector": "#s3-created",
+        "text": "Department",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1282,
+          "y": 526.5,
+          "width": 95.95,
+          "height": 16
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1282,
+          "top": 546.5,
+          "right": 1460.75,
+          "bottom": 570.5,
+          "width": 178.75,
+          "height": 24
+        },
+        "containerSelector": "#s3-created",
+        "text": "Computer Science",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1282,
+          "y": 546.5,
+          "width": 178.75,
+          "height": 24
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(4) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 614.5,
+          "right": 1161.41,
+          "bottom": 630.5,
+          "width": 129.41,
+          "height": 16
+        },
+        "containerSelector": "#s3-created",
+        "text": "Purpose of Visit",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 614.5,
+          "width": 129.41,
+          "height": 16
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-phone > div:nth-of-type(4) > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1032,
+          "top": 634.5,
+          "right": 1175.08,
+          "bottom": 658.5,
+          "width": 143.08,
+          "height": 24
+        },
+        "containerSelector": "#s3-created",
+        "text": "Semester Fees",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1032,
+          "y": 634.5,
+          "width": 143.08,
+          "height": 24
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 10,
+        "selector": "#s3-cta",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1164.88,
+          "top": 707.5,
+          "right": 1347.11,
+          "bottom": 733.5,
+          "width": 182.23,
+          "height": 26
+        },
+        "containerSelector": "#s3-created",
+        "text": "Get Digital Token",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 6,
+          "end": 11
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1164.88,
+          "y": 707.5,
+          "width": 182.23,
+          "height": 26
+        },
+        "firstSeen": 10,
+        "lastSeen": 10,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          10
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#s4-pass-blue > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1243.39,
+          "top": 397.2,
+          "right": 1410.55,
+          "bottom": 414.2,
+          "width": 167.16,
+          "height": 17
+        },
+        "containerSelector": "#s4-pass-green",
+        "text": "Digital Token Pass",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 11,
+          "end": 16.5
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1243.39,
+          "y": 397.2,
+          "width": 167.16,
+          "height": 17
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#s4-pass-blue > div:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1552.28,
+          "top": 397.7,
+          "right": 1677.39,
+          "bottom": 413.7,
+          "width": 125.11,
+          "height": 16
+        },
+        "containerSelector": "#s4-pass-green",
+        "text": "Now Serving: F-013",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 11,
+          "end": 16.5
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1552.28,
+          "y": 397.7,
+          "width": 125.11,
+          "height": 16
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#s4-pass-blue > div:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1243.39,
+          "top": 430.7,
+          "right": 1498.61,
+          "bottom": 476.7,
+          "width": 255.22,
+          "height": 46
+        },
+        "containerSelector": "#s4-pass-green",
+        "text": "Token in Queue",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 11,
+          "end": 16.5
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1243.39,
+          "y": 430.7,
+          "width": 255.22,
+          "height": 46
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#s4-pass-blue > div:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1243.39,
+          "top": 480.7,
+          "right": 1575.44,
+          "bottom": 500.7,
+          "width": 332.05,
+          "height": 20
+        },
+        "containerSelector": "#s4-pass-green",
+        "text": "Please wait, your turn will be called soon.",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 11,
+          "end": 16.5
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1243.39,
+          "y": 480.7,
+          "width": 332.05,
+          "height": 20
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "text_over_line",
+        "severity": "info",
+        "time": 14.444,
+        "selector": "#s4-next-btn > span:nth-of-type(1)",
+        "message": "Visible SVG stroke crosses through readable text.",
+        "rect": {
+          "left": 478.16,
+          "top": 745.5,
+          "right": 645.64,
+          "bottom": 771.5,
+          "width": 167.48,
+          "height": 26
+        },
+        "containerSelector": "#s4-cursor > path:nth-of-type(1)",
+        "text": "Call Next Token",
+        "fixHint": "Offset the label clear of the stroke, place the label on an opaque pill above the SVG, or mark intentional overlays with data-layout-allow-occlusion.",
+        "containerRect": {
+          "left": 488.5,
+          "top": 749,
+          "right": 507.55,
+          "bottom": 773.81,
+          "width": 19.05,
+          "height": 24.81
+        },
+        "lifetime": {
+          "start": 11,
+          "end": 16.5
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 478.16,
+          "y": 745.5,
+          "width": 167.48,
+          "height": 26
+        },
+        "firstSeen": 14.444,
+        "lastSeen": 14.444,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 16.667,
+        "selector": "#s5-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 342,
+          "top": -78,
+          "right": 1578,
+          "bottom": 1158,
+          "width": 1236,
+          "height": 1236
+        },
+        "containerSelector": "#scene-5",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "top": 78,
+          "bottom": 78
+        },
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 342,
+          "y": -78,
+          "width": 1236,
+          "height": 1236
+        },
+        "firstSeen": 16.667,
+        "lastSeen": 19.967,
+        "occurrences": 3,
+        "heldMs": 0,
+        "times": [
+          16.667,
+          18.889,
+          19.967
+        ]
+      }
+    ],
+    "duration": 20,
+    "samples": [
+      1.111,
+      3.333,
+      5.556,
+      7.778,
+      10,
+      12.222,
+      14.444,
+      16.667,
+      18.889,
+      19.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 26,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.3:1; WCAG AA requires 4.5:1.",
+        "text": "Digital Token Pass",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(22,163,74)",
+        "ratio": 3.3,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(39,39,39)",
+        "large": false,
+        "selector": "#s4-pass-green > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1243.390625,
+          "y": 397.203125,
+          "width": 167.15625,
+          "height": 17
+        },
+        "time": 14.444,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 2.53:1; WCAG AA requires 4.5:1.",
+        "text": "Called",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(73,183,114)",
+        "ratio": 2.53,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(57,57,57)",
+        "large": false,
+        "selector": "#s4-pass-green > div:nth-of-type(1) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1637.234375,
+          "y": 397.703125,
+          "width": 40.15625,
+          "height": 16
+        },
+        "time": 14.444,
+        "times": [
+          14.444
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.3:1; WCAG AA requires 4.5:1.",
+        "text": "Please proceed to the counter.",
+        "fg": "rgb(255,255,255)",
+        "bg": "rgb(22,163,74)",
+        "ratio": 3.3,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(39,39,39)",
+        "large": false,
+        "selector": "#s4-pass-green > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1243.390625,
+          "y": 483.703125,
+          "width": 260.40625,
+          "height": 21
+        },
+        "time": 14.444,
+        "times": [
+          14.444
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      1.111,
+      5.556,
+      10,
+      14.444,
+      18.889
+    ],
+    "checked": 66,
+    "passed": 63
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 14,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 16 text elements stay under it for 0.5 s or more, all at about 18 px (e.g. \"Fees & Student Services\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Fees & Student Services",
+        "selector": "#s1-badge",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 812.98,
+          "y": 381.41,
+          "width": 294.02,
+          "height": 21
+        },
+        "time": 0.25,
+        "times": [
+          0.25,
+          2.75,
+          3.125,
+          3.625,
+          6.25,
+          6.25,
+          8.625,
+          8.625,
+          11.25,
+          11.25,
+          11.25,
+          11.25,
+          11.375,
+          11.375,
+          11.375,
+          13.5
+        ],
+        "fontPx": 18,
+        "floorPx": 28,
+        "seconds": 2.25,
+        "elements": [
+          {
+            "selector": "#s1-badge",
+            "text": "Fees & Student Services",
+            "fontPx": 18,
+            "time": 0.25,
+            "seconds": 2.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "header.app-header > div:nth-of-type(2)",
+            "text": "System Online",
+            "fontPx": 18,
+            "time": 2.75,
+            "seconds": 3.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s2-card-1 > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Mobile-first queue registration & live token pass",
+            "fontPx": 18,
+            "time": 3.125,
+            "seconds": 2.875,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s2-card-2 > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Staff authentication, live queue control & QR standee",
+            "fontPx": 18,
+            "time": 3.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "01 • Scan & Join in Seconds",
+            "fontPx": 18,
+            "time": 6.25,
+            "seconds": 4.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-3 > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Counter 01 Open",
+            "fontPx": 18,
+            "time": 6.25,
+            "seconds": 4.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-created > div:nth-of-type(4)",
+            "text": "1 Student Ahead • Est. Wait",
+            "fontPx": 18,
+            "time": 8.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-created > div:nth-of-type(4) > span:nth-of-type(1)",
+            "text": "03m 45s",
+            "fontPx": 18,
+            "time": 8.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "02 • Instant Socket.IO Sync",
+            "fontPx": 18,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#scene-4 > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Admin Console → Student Digital Token",
+            "fontPx": 18,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.admin-top > div:nth-of-type(2)",
+            "text": "Active",
+            "fontPx": 18,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-admin > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Aarav Mehta",
+            "fontPx": 18,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-admin > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Priya Nair",
+            "fontPx": 18,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-meta-grid > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Aarav Mehta",
+            "fontPx": 18,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-meta-grid > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Counter 01",
+            "fontPx": 18,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-pass-green > div:nth-of-type(3)",
+            "text": "Please proceed to the counter.",
+            "fontPx": 18,
+            "time": 13.5,
+            "seconds": 3,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"There’s a faster way to reach Counter 01.\" (8 words) is on screen 1.86 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "There’s a faster way to reach Counter 01.",
+        "selector": "#s1-sub",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 647.45,
+          "y": 673.24,
+          "width": 625.0800000000002,
+          "height": 39
+        },
+        "time": 0.641,
+        "words": 8,
+        "seconds": 1.859,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 0.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.625,
+            "opacity": 0.37,
+            "heightPx": 39
+          },
+          {
+            "time": 0.75,
+            "opacity": 0.89,
+            "heightPx": 39
+          },
+          {
+            "time": 0.875,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 1,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 1.125,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 2,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 2.125,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 2.25,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 2.375,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 2.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.75,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Join the live queue from your phone to receive an instant...\" (20 words) is on screen 3.27 s (±0.01 s), under its 4.88 s floor: hold it about 0.5 s + 0.3 s a word (6.50 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "Join the live queue from your phone to receive an instant digital token, or manage active tokens in real time.",
+        "selector": "#s2-hero > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 176,
+          "y": 315.89,
+          "width": 915.97,
+          "height": 52
+        },
+        "time": 2.734,
+        "words": 20,
+        "seconds": 3.266,
+        "floorSeconds": 4.875,
+        "measured": [
+          {
+            "time": 2.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.75,
+            "opacity": 0.58,
+            "heightPx": 52
+          },
+          {
+            "time": 2.875,
+            "opacity": 0.88,
+            "heightPx": 52
+          },
+          {
+            "time": 3,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 3.125,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 5.5,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 5.625,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 5.75,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 5.875,
+            "opacity": 0.9,
+            "heightPx": 52
+          },
+          {
+            "time": 6,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 6.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 6.25,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 15 px (e.g. \"SmartCampus Portal\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "SmartCampus Portal",
+        "selector": "#s2-hero > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 176,
+          "y": 214.89,
+          "width": 210.81,
+          "height": 19
+        },
+        "time": 2.75,
+        "times": [
+          2.75,
+          6.25,
+          11.25
+        ],
+        "fontPx": 15,
+        "floorPx": 28,
+        "seconds": 3.25,
+        "elements": [
+          {
+            "selector": "#s2-hero > div:nth-of-type(1)",
+            "text": "SmartCampus Portal",
+            "fontPx": 15,
+            "time": 2.75,
+            "seconds": 3.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-qr > div:nth-of-type(1)",
+            "text": "A4 Counter Standee",
+            "fontPx": 15,
+            "time": 6.25,
+            "seconds": 4.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.admin-top > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "Counter 01 • Live Queue Control",
+            "fontPx": 15,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 16 px (e.g. \"Institute of Technology & Sciences\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Institute of Technology & Sciences",
+        "selector": "div.brand-left > div:nth-of-type(2) > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 154,
+          "y": 62,
+          "width": 261.53,
+          "height": 20
+        },
+        "time": 2.75,
+        "times": [
+          2.75,
+          6.25,
+          8.625
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 3.25,
+        "elements": [
+          {
+            "selector": "div.brand-left > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Institute of Technology & Sciences",
+            "fontPx": 16,
+            "time": 2.75,
+            "seconds": 3.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-qr > div:nth-of-type(5)",
+            "text": "Institute of Technology & Sciences",
+            "fontPx": 16,
+            "time": 6.25,
+            "seconds": 4.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-created > div:nth-of-type(1)",
+            "text": "Digital Token Issued",
+            "fontPx": 16,
+            "time": 8.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 6 text elements stay under it for 0.5 s or more, all at about 22 px (e.g. \"Join the live queue from your phone t...\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Join the live queue from your phone to receive an instant digital token, or manage active tokens in real time.",
+        "selector": "#s2-hero > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 176,
+          "y": 315.89,
+          "width": 915.97,
+          "height": 52
+        },
+        "time": 2.75,
+        "times": [
+          2.75,
+          3.125,
+          3.125,
+          3.625,
+          3.625,
+          8.625
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 3.25,
+        "elements": [
+          {
+            "selector": "#s2-hero > div:nth-of-type(3)",
+            "text": "Join the live queue from your phone to receive an instant digital token, or manage active tokens in real time.",
+            "fontPx": 22,
+            "time": 2.75,
+            "seconds": 3.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.portal-btn-primary > span:nth-of-type(1)",
+            "text": "Join Fees Queue",
+            "fontPx": 22,
+            "time": 3.125,
+            "seconds": 2.875,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s2-card-1 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "View Digital Token",
+            "fontPx": 22,
+            "time": 3.125,
+            "seconds": 2.875,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.portal-btn-navy > span:nth-of-type(1)",
+            "text": "Counter Console Dashboard",
+            "fontPx": 22,
+            "time": 3.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s2-card-2 > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "QR Code Generator",
+            "fontPx": 22,
+            "time": 3.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-created > div:nth-of-type(3)",
+            "text": "Aarav Mehta • EN24CS042",
+            "fontPx": 22,
+            "time": 8.625,
+            "seconds": 2.375,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 26 px (e.g. \"SmartCampus Queue Management\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "SmartCampus Queue Management",
+        "selector": "div.brand-left > div:nth-of-type(2) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 154,
+          "y": 26,
+          "width": 446.73,
+          "height": 36
+        },
+        "time": 2.75,
+        "times": [
+          2.75,
+          6.375,
+          11.25
+        ],
+        "fontPx": 26,
+        "floorPx": 28,
+        "seconds": 3.25,
+        "elements": [
+          {
+            "selector": "div.brand-left > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "SmartCampus Queue Management",
+            "fontPx": 26,
+            "time": 2.75,
+            "seconds": 3.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Join Fees Queue",
+            "fontPx": 26,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.admin-top > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Admin Counter Console",
+            "fontPx": 26,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 7 text elements stay under it for 0.5 s or more, all at about 20 px (e.g. \"Counter 01 • Admin Block\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Counter 01 • Admin Block",
+        "selector": "#s3-qr > div:nth-of-type(4)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 249.05,
+          "y": 736,
+          "width": 247.19,
+          "height": 24
+        },
+        "time": 6.25,
+        "times": [
+          6.25,
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          11.25,
+          11.375
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 4.75,
+        "elements": [
+          {
+            "selector": "#s3-qr > div:nth-of-type(4)",
+            "text": "Counter 01 • Admin Block",
+            "fontPx": 20,
+            "time": 6.25,
+            "seconds": 4.75,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Aarav Mehta",
+            "fontPx": 20,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.form-value.tabular-nums",
+            "text": "EN24CS042",
+            "fontPx": 20,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2)",
+            "text": "Computer Science",
+            "fontPx": 20,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(4) > div:nth-of-type(2)",
+            "text": "Semester Fees",
+            "fontPx": 20,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-admin > div:nth-of-type(3) > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "F-014",
+            "fontPx": 20,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-admin > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "F-015",
+            "fontPx": 20,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 8 text elements stay under it for 0.5 s or more, all at about 13 px (e.g. \"Student Name\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Student Name",
+        "selector": "#s3-phone > div:nth-of-type(2) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1036.71,
+          "y": 438.5,
+          "width": 112.5,
+          "height": 16
+        },
+        "time": 6.375,
+        "times": [
+          6.375,
+          6.375,
+          6.375,
+          6.375,
+          11.375,
+          11.375,
+          11.375,
+          13.5
+        ],
+        "fontPx": 13,
+        "floorPx": 28,
+        "seconds": 4.625,
+        "elements": [
+          {
+            "selector": "#s3-phone > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Student Name",
+            "fontPx": 13,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Enrollment No.",
+            "fontPx": 13,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Department",
+            "fontPx": 13,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-phone > div:nth-of-type(4) > div:nth-of-type(1)",
+            "text": "Purpose of Visit",
+            "fontPx": 13,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-pass-blue > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Now Serving: F-013",
+            "fontPx": 13,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-meta-grid > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Student",
+            "fontPx": 13,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-meta-grid > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Counter",
+            "fontPx": 13,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-pass-green > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "Called",
+            "fontPx": 13,
+            "time": 13.5,
+            "seconds": 3,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 10 text elements stay under it for 0.5 s or more, all at about 14 px (e.g. \"/join\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "/join",
+        "selector": "#s3-phone > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1459.39,
+          "y": 377,
+          "width": 30.32,
+          "height": 17
+        },
+        "time": 6.375,
+        "times": [
+          6.375,
+          11.25,
+          11.25,
+          11.25,
+          11.25,
+          11.375,
+          11.375,
+          11.375,
+          11.375,
+          13.5
+        ],
+        "fontPx": 14,
+        "floorPx": 28,
+        "seconds": 4.625,
+        "elements": [
+          {
+            "selector": "#s3-phone > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "/join",
+            "fontPx": 14,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.kpi-row > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Now Serving",
+            "fontPx": 14,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.kpi-row > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Waiting",
+            "fontPx": 14,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.kpi-row > div:nth-of-type(3) > div:nth-of-type(1)",
+            "text": "Avg Service",
+            "fontPx": 14,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-row-badge",
+            "text": "Waiting",
+            "fontPx": 14,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-admin > div:nth-of-type(4) > span:nth-of-type(1)",
+            "text": "Waiting",
+            "fontPx": 14,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-pass-blue > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Digital Token Pass",
+            "fontPx": 14,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-body > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Your Token",
+            "fontPx": 14,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "div.pass-body > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Est. Wait",
+            "fontPx": 14,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s4-pass-green > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "Digital Token Pass",
+            "fontPx": 14,
+            "time": 13.5,
+            "seconds": 3,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, all at about 21 px (e.g. \"Call Next Token\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Call Next Token",
+        "selector": "#s4-next-btn > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 471.29,
+          "y": 745.5,
+          "width": 167.48,
+          "height": 26
+        },
+        "time": 11.25,
+        "times": [
+          6.375,
+          11.25
+        ],
+        "fontPx": 21.38,
+        "floorPx": 28,
+        "seconds": 5.25,
+        "elements": [
+          {
+            "selector": "#s4-next-btn > span:nth-of-type(1)",
+            "text": "Call Next Token",
+            "fontPx": 21.38,
+            "time": 11.25,
+            "seconds": 5.25,
+            "sourceFile": "index.html"
+          },
+          {
+            "selector": "#s3-cta",
+            "text": "Get Digital Token",
+            "fontPx": 21.45,
+            "time": 6.375,
+            "seconds": 4.625,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Please wait, your turn will be called soon.\" renders at 17 px for 5.13 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Please wait, your turn will be called soon.",
+        "selector": "#s4-pass-blue > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 1247.79,
+          "y": 480.7,
+          "width": 332.05,
+          "height": 20
+        },
+        "time": 11.375,
+        "times": [
+          11.375
+        ],
+        "fontPx": 17,
+        "floorPx": 28,
+        "seconds": 5.125,
+        "elements": [
+          {
+            "selector": "#s4-pass-blue > div:nth-of-type(3)",
+            "text": "Please wait, your turn will be called soon.",
+            "fontPx": 17,
+            "time": 11.375,
+            "seconds": 5.125,
+            "sourceFile": "index.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Fees & Student Services, synchronized.\" renders at 24 px for 2.88 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Fees & Student Services, synchronized.",
+        "selector": "#s5-lockup > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 736.74,
+          "y": 649.45,
+          "width": 446.5,
+          "height": 28.47
+        },
+        "time": 17.125,
+        "times": [
+          17.125
+        ],
+        "fontPx": 23.56,
+        "floorPx": 28,
+        "seconds": 2.875,
+        "elements": [
+          {
+            "selector": "#s5-lockup > div:nth-of-type(2)",
+            "text": "Fees & Student Services, synchronized.",
+            "fontPx": 23.56,
+            "time": 17.125,
+            "seconds": 2.875,
+            "sourceFile": "index.html"
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 160
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

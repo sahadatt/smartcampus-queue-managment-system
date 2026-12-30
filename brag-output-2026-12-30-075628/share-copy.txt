@@ -1,0 +1,1 @@
+SmartCampus replaces crowded college fee lines with QR check-in, live Socket.io digital tokens, and an admin Live Counter Status console — skip the line, keep your time.

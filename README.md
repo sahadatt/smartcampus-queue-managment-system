@@ -118,6 +118,7 @@ npm --prefix client run build
 
 ## Changelog & Engineering Log
 
+- **2026-12-30 — Secret Key Hardening:** Removed the hardcoded `ADMIN_TOKEN_SECRET` fallback string from `server/store.js`; now reads `process.env.ADMIN_TOKEN_SECRET || process.env.JWT_SECRET` and falls back to an ephemeral `crypto.randomBytes(32)` secret with a startup warning if unset. Verified `client/` contains no secret keys (`VITE_API_URL` and `VITE_PUBLIC_APP_URL` are public URLs).
 - **2026-12-30 — Extreme Low-Latency Sync & Optimistic UI:**
   - **Eliminated CORS Preflight & Refresh Flash:** Updated `client/src/api.js` so `GET` requests no longer send `Content-Type: application/json` (removing the `OPTIONS` preflight round-trip on `/join` and `/token`), added a `1.5s` mutation-invalidated `cachedPublicState` fast path in `server/store.js`, and hydrated non-status header metadata from `sessionStorage` in `StudentJoinQueue.jsx` so page refreshes do not flash placeholder defaults while fetching.
   - **Zero-Round-Trip Socket.IO Push Snapshots:** Added `getPublicSnapshot()` in `server/store.js` and `snapshotProvider` in `server/realtime.js` so `queue:updated` events carry `{ serverTime, collegeName, counter, etaMeta, tokens }` directly over the open WebSocket. `StudentJoinQueue.jsx` and `StudentDigitalToken.jsx` apply live state directly from the WebSocket frame without firing a follow-up `GET /api/state` request (fetching only when a student's own token transitions to a terminal `completed`/`cancelled` state).

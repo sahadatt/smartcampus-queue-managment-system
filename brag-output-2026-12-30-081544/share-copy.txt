@@ -1,0 +1,1 @@
+SmartCampus Queue Management System — a real-time digital queue experience for campus service counters, connecting StudentJoinQueue, StudentDigitalToken, and AdminDashboard over Socket.IO.
