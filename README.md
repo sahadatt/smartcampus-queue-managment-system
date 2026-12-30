@@ -118,6 +118,10 @@ npm --prefix client run build
 
 ## Changelog & Engineering Log
 
+- **2026-12-30 — Extreme Low-Latency Sync & Optimistic UI:**
+  - **Zero-Round-Trip Socket.IO Push Snapshots:** Added `getPublicSnapshot()` in `server/store.js` and `snapshotProvider` in `server/realtime.js` so `queue:updated` events carry `{ serverTime, collegeName, counter, etaMeta, tokens }` directly over the open WebSocket. `StudentJoinQueue.jsx` and `StudentDigitalToken.jsx` apply live state directly from the WebSocket frame without firing a follow-up `GET /api/state` request (fetching only when a student's own token transitions to a terminal `completed`/`cancelled` state).
+  - **Optimistic Admin UI with Rollback:** Updated `handleOpenCounter`, `handleCloseCounter`, `handlePauseToggle`, `handleConfirmPause`, `handleCallNext`, `handlePrevToken`, and `handleToggleAutoAdvance` in `client/src/pages/AdminDashboard.jsx` for immediate local state feedback with automatic rollback and error toast if the server rejects an action.
+  - **Hosting & Network Notes:** Render Free Web Services sleep after 15 minutes of inactivity (causing multi-second cold starts on the first wake-up request); for consistent sub-200ms API/WebSocket latency, host the Render Web Service and MongoDB Atlas cluster in the same geographic region (e.g., Mumbai/Singapore) on an always-on instance tier.
 - **2026-12-30 — Complete Performance & Real-Time Synchronization Optimization:**
   - **MongoDB Indexes & Pooling:** Added compound indexes `{ status: 1, createdAt: 1, id: 1 }` and `{ createdAt: 1, id: 1 }` in `server/models/Token.js`, `{ createdAt: -1 }` in `DeletedHistory.js` and `QueueTransition.js`, and configured `maxPoolSize: 20` / `minPoolSize: 2` / `serverSelectionTimeoutMS: 5000` in `server/index.js`.
   - **Backend Query & API Scoping:** Cached `seededConfirmed` in `ensureSeeded()` (eliminating 3 `countDocuments()` queries per request), throttled redundant scheduler runs inside `getFullState()`, added `?scope=public|token|admin` and `historyLimit` / `/api/deleted-history?limit=` pagination so `/join` and `/token` never download `deletedHistory` or unrelated historical tokens.

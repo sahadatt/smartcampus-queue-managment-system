@@ -560,6 +560,57 @@ function hashResetCode(code) {
   return crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
 }
 
+export async function getPublicSnapshot() {
+  const nowMs = Date.now();
+  if (!isDbConnected()) {
+    const etaMeta = computeEtaStats(memoryState.counter, memoryState.tokens, nowMs);
+    const enrichedCounter = {
+      ...memoryState.counter,
+      scheduledOpenMs: etaMeta.scheduledOpenMs,
+      preOpenActive: etaMeta.preOpenActive,
+      waitingForAdmin: etaMeta.waitingForAdmin,
+      delaySinceOpenSec: etaMeta.delaySinceOpenSec
+    };
+    const activeTokens = enrichTokensWithEta(
+      memoryState.tokens.filter((t) => t.status === 'serving' || t.status === 'waiting'),
+      enrichedCounter,
+      etaMeta,
+      nowMs
+    );
+    return {
+      dbConnected: false,
+      serverTime: nowMs,
+      collegeName: memoryState.counter.collegeName || 'Enter College Name',
+      counter: enrichedCounter,
+      etaMeta,
+      tokens: activeTokens
+    };
+  }
+  await ensureSeeded();
+  const [counter, activeTokensRaw] = await Promise.all([
+    Counter.findOne({ key: 'default' }).lean(),
+    Token.find({ status: { $in: ['serving', 'waiting'] } }).sort({ createdAt: 1, id: 1 }).lean()
+  ]);
+  const etaMeta = computeEtaStats(counter, activeTokensRaw, nowMs);
+  const enrichedCounter = counter
+    ? {
+        ...counter,
+        scheduledOpenMs: etaMeta.scheduledOpenMs,
+        preOpenActive: etaMeta.preOpenActive,
+        waitingForAdmin: etaMeta.waitingForAdmin,
+        delaySinceOpenSec: etaMeta.delaySinceOpenSec
+      }
+    : null;
+  return {
+    dbConnected: true,
+    serverTime: nowMs,
+    collegeName: counter?.collegeName || 'Enter College Name',
+    counter: enrichedCounter,
+    etaMeta,
+    tokens: enrichTokensWithEta(activeTokensRaw, enrichedCounter, etaMeta, nowMs)
+  };
+}
+
 export async function getFullState(authToken = '', options = {}) {
   const nowMs = Date.now();
   if (nowMs - lastSchedulerRunAt >= 900) {

@@ -679,30 +679,59 @@ export default function AdminDashboard() {
 
   const handleOpenCounter = async () => {
     if (counter.autoStart) return;
-    await api.updateCounter({ status: 'active', pauseReason: '' });
-    await loadState();
+    const prevState = state;
+    setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, status: 'active', pauseReason: '', adminClosed: false } } : prev));
+    try {
+      const updated = await api.updateCounter({ status: 'active', pauseReason: '' });
+      setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, ...updated } } : prev));
+      loadState();
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to open counter.');
+    }
   };
 
   const handleCloseCounter = async () => {
     setCloseConfirmOpen(false);
     if (counter.autoStart) return;
-    await api.updateCounter({ status: 'closed' });
-    await loadState();
+    const prevState = state;
+    setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, status: 'closed', adminClosed: true } } : prev));
+    try {
+      const updated = await api.updateCounter({ status: 'closed' });
+      setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, ...updated } } : prev));
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to close counter.');
+    }
   };
 
   const handlePauseToggle = async () => {
     if (counter.status === 'paused') {
-      await api.updateCounter({ status: 'active', pauseReason: '' });
-      await loadState();
+      const prevState = state;
+      setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, status: 'active', pauseReason: '' } } : prev));
+      try {
+        const updated = await api.updateCounter({ status: 'active', pauseReason: '' });
+        setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, ...updated } } : prev));
+      } catch (err) {
+        setState(prevState);
+        showToast('error', err?.message || 'Unable to resume counter.');
+      }
     } else {
       setPauseOpen(true);
     }
   };
 
   const handleConfirmPause = async () => {
-    await api.updateCounter({ status: 'paused', pauseReason });
+    const prevState = state;
     setPauseOpen(false);
-    await loadState();
+    setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, status: 'paused', pauseReason } } : prev));
+    try {
+      const updated = await api.updateCounter({ status: 'paused', pauseReason });
+      setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, ...updated } } : prev));
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to pause counter.');
+    }
   };
 
   const isCounterUnavailable = counter.status === 'paused' || counter.status === 'closed';
@@ -733,7 +762,34 @@ export default function AdminDashboard() {
       triggerCounterUnavailableNotice('next');
       return;
     }
-    setState(await api.callNext());
+    const prevState = state;
+    if (prevState?.tokens) {
+      const nowEpoch = Date.now();
+      let completedCurrent = false;
+      let promotedNext = false;
+      const optimisticTokens = prevState.tokens.map((t) => {
+        if (!completedCurrent && t.status === 'serving') {
+          completedCurrent = true;
+          return { ...t, status: 'completed' };
+        }
+        if (!promotedNext && t.status === 'waiting') {
+          promotedNext = true;
+          return { ...t, status: 'serving', servingStartedAt: new Date(nowEpoch).toISOString() };
+        }
+        return t;
+      });
+      setState({
+        ...prevState,
+        tokens: optimisticTokens,
+        counter: { ...prevState.counter, servingStartedAt: nowEpoch + serverOffset, pausedElapsedMs: 0 }
+      });
+    }
+    try {
+      setState(await api.callNext());
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to call next token.');
+    }
   };
 
   const handlePrevToken = async () => {
@@ -741,7 +797,25 @@ export default function AdminDashboard() {
       triggerCounterUnavailableNotice('prev');
       return;
     }
-    setState(await api.prevToken());
+    const prevState = state;
+    if (prevState?.tokens) {
+      const completedIdx = [...prevState.tokens].reverse().findIndex((t) => t.status === 'completed');
+      if (completedIdx !== -1) {
+        const targetIdx = prevState.tokens.length - 1 - completedIdx;
+        const optimisticTokens = prevState.tokens.map((t, i) => {
+          if (t.status === 'serving') return { ...t, status: 'waiting' };
+          if (i === targetIdx) return { ...t, status: 'serving' };
+          return t;
+        });
+        setState({ ...prevState, tokens: optimisticTokens });
+      }
+    }
+    try {
+      setState(await api.prevToken());
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to restore previous token.');
+    }
   };
 
   const handleResetQueue = async () => {
@@ -750,8 +824,16 @@ export default function AdminDashboard() {
   };
 
   const handleToggleAutoAdvance = async () => {
-    await api.updateCounter({ autoAdvance: !isAutoMode });
-    await loadState();
+    const prevState = state;
+    const nextAuto = !isAutoMode;
+    setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, autoAdvance: nextAuto } } : prev));
+    try {
+      const updated = await api.updateCounter({ autoAdvance: nextAuto });
+      setState((prev) => (prev ? { ...prev, counter: { ...prev.counter, ...updated } } : prev));
+    } catch (err) {
+      setState(prevState);
+      showToast('error', err?.message || 'Unable to update Auto Calling.');
+    }
   };
 
   const handleIssueSubmit = async (e) => {

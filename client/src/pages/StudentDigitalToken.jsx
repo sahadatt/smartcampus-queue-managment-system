@@ -44,7 +44,30 @@ export default function StudentDigitalToken() {
       // ignore
     }
     const unsubSocket = subscribeQueueRealtime({
-      onUpdate: () => loadState(),
+      onUpdate: (payload) => {
+        if (payload?.snapshot) {
+          const snap = payload.snapshot;
+          if (snap.serverTime) {
+            setServerOffset(snap.serverTime - Date.now());
+          }
+          const uid = getMyTokenUid();
+          const id = getMyTokenId();
+          const activeList = Array.isArray(snap.tokens) ? snap.tokens : [];
+          const foundInActive = activeList.some((t) => (uid ? t.tokenUid === uid : id ? t.id === id : false));
+          if (foundInActive || (!uid && !id) || payload.event === 'queue:reset') {
+            setState((prev) => ({
+              ...(prev || {}),
+              ...snap,
+              tokens: activeList
+            }));
+            return;
+          }
+          // Token may have just completed or been cancelled -> fetch once to get terminal status
+          loadState();
+          return;
+        }
+        loadState();
+      },
       onConnectionChange: (connected) => setSocketConnected(connected)
     });
     return () => {

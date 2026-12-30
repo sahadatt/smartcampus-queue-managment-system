@@ -40,7 +40,16 @@ export default function StudentJoinQueue() {
       // ignore
     }
     const unsubSocket = subscribeQueueRealtime({
-      onUpdate: () => loadState(),
+      onUpdate: (payload) => {
+        if (payload?.snapshot) {
+          setState((prev) => ({
+            ...(prev || {}),
+            ...payload.snapshot
+          }));
+          return;
+        }
+        loadState();
+      },
       onConnectionChange: (connected) => setSocketConnected(connected)
     });
     return () => {

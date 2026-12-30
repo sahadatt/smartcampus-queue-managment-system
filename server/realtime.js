@@ -1,10 +1,14 @@
 import { Server } from 'socket.io';
 
 let io = null;
+let snapshotProvider = null;
 
-export function initRealtime(httpServer, { authenticateAdminToken } = {}) {
+export function initRealtime(httpServer, { authenticateAdminToken, getPublicSnapshot } = {}) {
+  snapshotProvider = typeof getPublicSnapshot === 'function' ? getPublicSnapshot : null;
   io = new Server(httpServer, {
     cors: { origin: '*', methods: ['GET', 'POST', 'PATCH', 'DELETE'] },
+    transports: ['websocket', 'polling'],
+    allowUpgrades: true,
     pingInterval: 25000,
     pingTimeout: 20000
   });
@@ -39,12 +43,23 @@ export function initRealtime(httpServer, { authenticateAdminToken } = {}) {
   return io;
 }
 
-export function emitRealtimeUpdate(event = 'queue:updated', payload = {}) {
+export async function emitRealtimeUpdate(event = 'queue:updated', payload = {}) {
   if (!io) return;
   const base = { event, serverTime: Date.now() };
   if (payload.counter) base.counter = payload.counter;
   if (payload.etaMeta) base.etaMeta = payload.etaMeta;
   if (payload.tokenUid) base.tokenUid = payload.tokenUid;
+
+  if (payload.snapshot) {
+    base.snapshot = payload.snapshot;
+  } else if (snapshotProvider) {
+    try {
+      base.snapshot = await snapshotProvider();
+    } catch {
+      // fallback to client-side fetch if snapshot provider fails
+    }
+  }
+
   io.to('public_queue').emit('queue:updated', base);
   io.to('admin_room').emit('queue:updated', { ...base, scope: 'admin' });
 }

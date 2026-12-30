@@ -7,7 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import queueRoutes from './routes/queueRoutes.js';
-import { authenticateAdminToken, ensureSeeded, maybeAutoAdvance, maybeScheduledOpen } from './store.js';
+import { authenticateAdminToken, ensureSeeded, getPublicSnapshot, maybeAutoAdvance, maybeScheduledOpen } from './store.js';
 import { initRealtime } from './realtime.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -68,7 +68,7 @@ async function start() {
   }
 
   const httpServer = http.createServer(app);
-  initRealtime(httpServer, { authenticateAdminToken });
+  initRealtime(httpServer, { authenticateAdminToken, getPublicSnapshot });
 
   httpServer.listen(PORT, () => {
     console.log(`SmartCampus SQMS Server listening on http://localhost:${PORT}`);
